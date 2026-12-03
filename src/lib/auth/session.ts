@@ -47,7 +47,11 @@ export async function destroySession() {
   const cookieStore = await cookies();
   const id = cookieStore.get(SESSION_COOKIE)?.value;
   if (id) {
-    await db.session.deleteMany({ where: { id } });
+    try {
+      await db.session.deleteMany({ where: { id } });
+    } catch {
+      // Best-effort cleanup
+    }
   }
   cookieStore.delete(SESSION_COOKIE);
 }
@@ -75,22 +79,31 @@ export const getCurrentSession = cache(
     const sessionId = cookieStore.get(SESSION_COOKIE)?.value;
     if (!sessionId) return null;
 
-    const session = await db.session.findUnique({
-      where: { id: sessionId },
-      include: {
-        user: {
-          include: {
-            profile: true,
-            userRoles: { include: { role: true } },
+    let session;
+    try {
+      session = await db.session.findUnique({
+        where: { id: sessionId },
+        include: {
+          user: {
+            include: {
+              profile: true,
+              userRoles: { include: { role: true } },
+            },
           },
         },
-      },
-    });
+      });
+    } catch {
+      return null;
+    }
 
     if (!session) return null;
 
     if (session.expiresAt.getTime() < Date.now()) {
-      await db.session.delete({ where: { id: sessionId } });
+      try {
+        await db.session.delete({ where: { id: sessionId } });
+      } catch {
+        // Best-effort cleanup
+      }
       return null;
     }
 

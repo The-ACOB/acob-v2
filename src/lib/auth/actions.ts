@@ -101,47 +101,46 @@ export async function registerAction(input: unknown): Promise<ActionResult> {
 
   const { fullName, email, password } = parsed.data;
 
-  const participantRole = await db.role.findUnique({
-    where: { key: "PARTICIPANT" },
-  });
-  if (!participantRole) {
-    console.error(
-      "[auth] Registration unavailable: PARTICIPANT role has not been seeded.",
-    );
-    return {
-      ok: false,
-      error: "Registration is temporarily unavailable. Please try again later.",
-    };
-  }
-
-  const existing = await db.user.findUnique({
-    where: { email },
-    include: { userRoles: { include: { role: true } } },
-  });
-  if (existing) {
-    if (
-      existing.userRoles.some(
-        (assignment) => assignment.role.key === "PARTICIPANT",
-      )
-    ) {
-      await db.participant.upsert({
-        where: { userId: existing.id },
-        create: { userId: existing.id },
-        update: {},
-      });
-    }
-    if (!existing.emailVerifiedAt && existing.status === "active") {
-      const { token } = await issueVerificationToken(existing.id);
-      const delivery = await sendVerificationEmail(existing.email, token);
-      if (!delivery.ok) return delivery;
-    }
-    return { ok: true };
-  }
-
-  const passwordHash = await hashPassword(password);
-  const { token, tokenHash } = generateSecureToken();
-  let userId: string;
   try {
+    const participantRole = await db.role.findUnique({
+      where: { key: "PARTICIPANT" },
+    });
+    if (!participantRole) {
+      console.error(
+        "[auth] Registration unavailable: PARTICIPANT role has not been seeded.",
+      );
+      return {
+        ok: false,
+        error: "Registration is temporarily unavailable. Please try again later.",
+      };
+    }
+
+    const existing = await db.user.findUnique({
+      where: { email },
+      include: { userRoles: { include: { role: true } } },
+    });
+    if (existing) {
+      if (
+        existing.userRoles.some(
+          (assignment) => assignment.role.key === "PARTICIPANT",
+        )
+      ) {
+        await db.participant.upsert({
+          where: { userId: existing.id },
+          create: { userId: existing.id },
+          update: {},
+        });
+      }
+      if (!existing.emailVerifiedAt && existing.status === "active") {
+        const { token } = await issueVerificationToken(existing.id);
+        const delivery = await sendVerificationEmail(existing.email, token);
+        if (!delivery.ok) return delivery;
+      }
+      return { ok: true };
+    }
+
+    const passwordHash = await hashPassword(password);
+    const { token, tokenHash } = generateSecureToken();
     const user = await db.$transaction(async (tx) => {
       const created = await tx.user.create({
         data: { email, passwordHash, profile: { create: { fullName } } },
@@ -163,7 +162,19 @@ export async function registerAction(input: unknown): Promise<ActionResult> {
       });
       return created;
     });
-    userId = user.id;
+    const userId = user.id;
+
+    const delivery = await sendVerificationEmail(email, token);
+    if (!delivery.ok) return delivery;
+
+    await recordAudit({
+      actorId: userId,
+      action: "auth:register",
+      targetType: "user",
+      targetId: userId,
+    });
+
+    return { ok: true };
   } catch (error) {
     console.error("[auth] Registration database operation failed.", {
       message: error instanceof Error ? error.message : "unknown",
@@ -173,18 +184,6 @@ export async function registerAction(input: unknown): Promise<ActionResult> {
       error: "We couldn't create the account. Please try again.",
     };
   }
-
-  const delivery = await sendVerificationEmail(email, token);
-  if (!delivery.ok) return delivery;
-
-  await recordAudit({
-    actorId: userId,
-    action: "auth:register",
-    targetType: "user",
-    targetId: userId,
-  });
-
-  return { ok: true };
 }
 
 export async function loginAction(input: unknown): Promise<ActionResult> {
@@ -203,53 +202,66 @@ export async function loginAction(input: unknown): Promise<ActionResult> {
   }
 
   const { email, password } = parsed.data;
-  const user = await db.user.findUnique({ where: { email } });
 
-  if (!user) {
-    await recordAudit({
-      actorId: null,
-      action: "auth:login_failed",
-      metadata: { reason: "no_such_user" },
-    });
-    return { ok: false, error: "Incorrect email or password." };
-  }
+  try {
+    const user = await db.user.findUnique({ where: { email } });
 
-  const validPassword = await verifyPassword(password, user.passwordHash);
-  if (!validPassword) {
+    if (!user) {
+      await recordAudit({
+        actorId: null,
+        action: "auth:login_failed",
+        metadata: { reason: "no_such_user" },
+      });
+      return { ok: false, error: "Incorrect email or password." };
+    }
+
+    const validPassword = await verifyPassword(password, user.passwordHash);
+    if (!validPassword) {
+      await recordAudit({
+        actorId: user.id,
+        action: "auth:login_failed",
+        metadata: { reason: "bad_password" },
+      });
+      return { ok: false, error: "Incorrect email or password." };
+    }
+
+    if (user.status !== "active") {
+      return { ok: false, error: "This account is not active." };
+    }
+
+    await createSession(user.id);
     await recordAudit({
       actorId: user.id,
-      action: "auth:login_failed",
-      metadata: { reason: "bad_password" },
+      action: "auth:login",
+      targetType: "user",
+      targetId: user.id,
     });
-    return { ok: false, error: "Incorrect email or password." };
+
+    return { ok: true };
+  } catch (error) {
+    console.error("[auth] Login database operation failed.", error);
+    return {
+      ok: false,
+      error: "Unable to sign in right now. Please try again later.",
+    };
   }
-
-  if (user.status !== "active") {
-    return { ok: false, error: "This account is not active." };
-  }
-
-  await createSession(user.id);
-  await recordAudit({
-    actorId: user.id,
-    action: "auth:login",
-    targetType: "user",
-    targetId: user.id,
-  });
-
-  return { ok: true };
 }
 
 export async function logoutAction(): Promise<void> {
-  const session = await getCurrentSession();
-  if (session) {
-    await recordAudit({
-      actorId: session.id,
-      action: "auth:logout",
-      targetType: "user",
-      targetId: session.id,
-    });
+  try {
+    const session = await getCurrentSession();
+    if (session) {
+      await recordAudit({
+        actorId: session.id,
+        action: "auth:logout",
+        targetType: "user",
+        targetId: session.id,
+      });
+    }
+    await destroySession();
+  } catch (error) {
+    console.error("[auth] Logout database operation failed.", error);
   }
-  await destroySession();
   redirect("/login");
 }
 
@@ -258,72 +270,80 @@ export async function verifyEmailAction(
 ): Promise<ActionResult<{ userId: string }>> {
   if (!token) return { ok: false, error: "Missing verification token." };
 
-  const tokenHash = hashToken(token);
-  const record = await db.emailVerificationToken.findUnique({
-    where: { tokenHash },
-  });
-  if (!record)
-    return {
-      ok: false,
-      error: "This verification link is invalid or has expired.",
-    };
-
-  const userId = record.userId;
-  const now = new Date();
-
-  const consumed = await db.$transaction(async (tx) => {
-    const result = await tx.emailVerificationToken.updateMany({
-      where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
-      data: { usedAt: now },
+  try {
+    const tokenHash = hashToken(token);
+    const record = await db.emailVerificationToken.findUnique({
+      where: { tokenHash },
     });
-    if (result.count !== 1) return false;
-    const verifiedUser = await tx.user.update({
-      where: { id: userId },
-      data: { emailVerifiedAt: now },
-    });
-    if (verifiedUser.pendingEmail) {
-      await tx.user.update({
+    if (!record)
+      return {
+        ok: false,
+        error: "This verification link is invalid or has expired.",
+      };
+
+    const userId = record.userId;
+    const now = new Date();
+
+    const consumed = await db.$transaction(async (tx) => {
+      const result = await tx.emailVerificationToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (result.count !== 1) return false;
+      const verifiedUser = await tx.user.update({
         where: { id: userId },
-        data: { email: verifiedUser.pendingEmail, pendingEmail: null },
+        data: { emailVerifiedAt: now },
       });
-    }
-    const participantRole = await tx.role.findUnique({
-      where: { key: "PARTICIPANT" },
-    });
-    if (participantRole) {
-      const participantRoleAssignment = await tx.userRole.findUnique({
-        where: {
-          userId_roleId: { userId, roleId: participantRole.id },
-        },
-      });
-      if (participantRoleAssignment) {
-        await tx.participant.upsert({
-          where: { userId },
-          create: { userId },
-          update: {},
+      if (verifiedUser.pendingEmail) {
+        await tx.user.update({
+          where: { id: userId },
+          data: { email: verifiedUser.pendingEmail, pendingEmail: null },
         });
       }
-    }
-    return true;
-  });
+      const participantRole = await tx.role.findUnique({
+        where: { key: "PARTICIPANT" },
+      });
+      if (participantRole) {
+        const participantRoleAssignment = await tx.userRole.findUnique({
+          where: {
+            userId_roleId: { userId, roleId: participantRole.id },
+          },
+        });
+        if (participantRoleAssignment) {
+          await tx.participant.upsert({
+            where: { userId },
+            create: { userId },
+            update: {},
+          });
+        }
+      }
+      return true;
+    });
 
-  if (!consumed)
+    if (!consumed)
+      return {
+        ok: false,
+        error: "This verification link is invalid or has expired.",
+      };
+
+    await recordAudit({
+      actorId: userId,
+      action: "auth:email_verified",
+      targetType: "user",
+      targetId: userId,
+    });
+
+    // Create session securely on the server
+    await createSession(userId);
+
+    return { ok: true, data: { userId } };
+  } catch (error) {
+    console.error("[auth] Verify email database operation failed.", error);
     return {
       ok: false,
-      error: "This verification link is invalid or has expired.",
+      error: "Unable to verify email right now. Please try again later.",
     };
-
-  await recordAudit({
-    actorId: userId,
-    action: "auth:email_verified",
-    targetType: "user",
-    targetId: userId,
-  });
-
-  // Create session securely on the server
-  await createSession(userId);
-
-  return { ok: true, data: { userId } };
+  }
 }
 
 /** Always returns ok:true — never reveals whether the email exists. */
@@ -348,42 +368,47 @@ export async function forgotPasswordAction(
   }
 
   const { email } = parsed.data;
-  const user = await db.user.findUnique({ where: { email } });
 
-  if (user) {
-    const { token, tokenHash } = generateSecureToken();
-    await db.$transaction([
-      db.passwordResetToken.updateMany({
-        where: { userId: user.id, usedAt: null },
-        data: { usedAt: new Date() },
-      }),
-      db.passwordResetToken.create({
-        data: {
-          userId: user.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
-        },
-      }),
-    ]);
+  try {
+    const user = await db.user.findUnique({ where: { email } });
 
-    const delivery = await sendEmail({
-      to: email,
-      subject: "Reset your ACOB password",
-      html: passwordResetEmailHtml(
-        `${getSiteUrl()}/reset-password?token=${token}`,
-      ),
-    });
-    if (!delivery.delivered)
-      console.error("[auth] Password reset email could not be delivered.", {
-        userId: user.id,
+    if (user) {
+      const { token, tokenHash } = generateSecureToken();
+      await db.$transaction([
+        db.passwordResetToken.updateMany({
+          where: { userId: user.id, usedAt: null },
+          data: { usedAt: new Date() },
+        }),
+        db.passwordResetToken.create({
+          data: {
+            userId: user.id,
+            tokenHash,
+            expiresAt: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
+          },
+        }),
+      ]);
+
+      const delivery = await sendEmail({
+        to: email,
+        subject: "Reset your ACOB password",
+        html: passwordResetEmailHtml(
+          `${getSiteUrl()}/reset-password?token=${token}`,
+        ),
       });
+      if (!delivery.delivered)
+        console.error("[auth] Password reset email could not be delivered.", {
+          userId: user.id,
+        });
 
-    await recordAudit({
-      actorId: user.id,
-      action: "auth:password_reset_requested",
-      targetType: "user",
-      targetId: user.id,
-    });
+      await recordAudit({
+        actorId: user.id,
+        action: "auth:password_reset_requested",
+        targetType: "user",
+        targetId: user.id,
+      });
+    }
+  } catch (error) {
+    console.error("[auth] Forgot password database operation failed.", error);
   }
 
   return { ok: true };
@@ -403,39 +428,48 @@ export async function resetPasswordAction(
   const { token, password } = parsed.data;
   const tokenHash = hashToken(token);
 
-  const record = await db.passwordResetToken.findUnique({
-    where: { tokenHash },
-  });
-
-  if (!record)
-    return { ok: false, error: "This reset link is invalid or has expired." };
-
-  const passwordHash = await hashPassword(password);
-  const now = new Date();
-  const consumed = await db.$transaction(async (tx) => {
-    const result = await tx.passwordResetToken.updateMany({
-      where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
-      data: { usedAt: now },
+  try {
+    const record = await db.passwordResetToken.findUnique({
+      where: { tokenHash },
     });
-    if (result.count !== 1) return false;
-    await tx.user.update({
-      where: { id: record.userId },
-      data: { passwordHash },
+
+    if (!record)
+      return { ok: false, error: "This reset link is invalid or has expired." };
+
+    const passwordHash = await hashPassword(password);
+    const now = new Date();
+    const consumed = await db.$transaction(async (tx) => {
+      const result = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: now } },
+        data: { usedAt: now },
+      });
+      if (result.count !== 1) return false;
+      await tx.user.update({
+        where: { id: record.userId },
+        data: { passwordHash },
+      });
+      await tx.session.deleteMany({ where: { userId: record.userId } });
+      return true;
     });
-    await tx.session.deleteMany({ where: { userId: record.userId } });
-    return true;
-  });
-  if (!consumed)
-    return { ok: false, error: "This reset link is invalid or has expired." };
 
-  await recordAudit({
-    actorId: record.userId,
-    action: "auth:password_reset",
-    targetType: "user",
-    targetId: record.userId,
-  });
+    if (!consumed)
+      return { ok: false, error: "This reset link is invalid or has expired." };
 
-  return { ok: true };
+    await recordAudit({
+      actorId: record.userId,
+      action: "auth:password_reset",
+      targetType: "user",
+      targetId: record.userId,
+    });
+
+    return { ok: true };
+  } catch (error) {
+    console.error("[auth] Reset password database operation failed.", error);
+    return {
+      ok: false,
+      error: "Unable to reset password right now. Please try again later.",
+    };
+  }
 }
 
 export async function resendVerificationAction(): Promise<ActionResult> {
@@ -451,6 +485,14 @@ export async function resendVerificationAction(): Promise<ActionResult> {
     return { ok: false, error: "Too many attempts. Try again later." };
   }
 
-  const { token } = await issueVerificationToken(session.id);
-  return sendVerificationEmail(session.email, token);
+  try {
+    const { token } = await issueVerificationToken(session.id);
+    return sendVerificationEmail(session.email, token);
+  } catch (error) {
+    console.error("[auth] Resend verification database operation failed.", error);
+    return {
+      ok: false,
+      error: "Unable to resend verification email right now. Please try again later.",
+    };
+  }
 }

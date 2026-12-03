@@ -4,10 +4,22 @@ import { Container } from "@/components/ui/Container";
 import { Section } from "@/components/ui/Section";
 
 export default async function TutorialsPage() {
-  const items = await db.content.findMany({
-    where: { kind: "video_tutorial", status: "published" },
-    orderBy: { publishedAt: "desc" },
-  });
+  let items: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    externalUrl: string | null;
+  }> = [];
+
+  try {
+    const dbItems = await db.content.findMany({
+      where: { kind: "video_tutorial", status: "published" },
+      orderBy: { publishedAt: "desc" },
+    });
+    items = dbItems;
+  } catch {
+    items = [];
+  }
   return (
     <>
       <PageHero

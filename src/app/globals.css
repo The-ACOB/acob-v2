@@ -3,21 +3,21 @@
 /* ACOB Field System — paper, ink, datum and signal. */
 :root {
   color-scheme: light;
-  --color-background: #f2f0e9;
-  --color-elevated: #fbfaf6;
-  --color-elevated-2: #e8e6de;
-  --color-text-primary: #202a26;
-  --color-text-secondary: #57625c;
-  --color-text-muted: #778078;
-  --color-border: #d6d7ce;
-  --color-border-strong: #aeb5aa;
+  --color-background: #f3f4f1;
+  --color-elevated: #ffffff;
+  --color-elevated-2: #e9ebe6;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-muted: #64748b;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
   --color-accent: #1e5145;
-  --color-accent-soft: #1e51451a;
+  --color-accent-soft: rgba(30, 81, 69, 0.09);
   --color-accent-strong: #163c34;
   --color-signal: #c84a31;
   --color-success: #286a50;
-  --color-warning: #8b671e;
-  --color-error: #a13f32;
+  --color-warning: #b45309;
+  --color-error: #b91c1c;
   --field-rule: linear-gradient(90deg, var(--color-accent) 0 32px, var(--color-border) 32px 100%);
   --ease-editorial: cubic-bezier(0.2, 0.7, 0.2, 1);
   --duration-fast: 160ms;
@@ -86,10 +86,180 @@ body {
 .method-step-copy { margin-top: 4px; color: var(--color-text-muted); font-size: 13px; }
 .method-arrow { width: 20px; height: 20px; justify-self: center; color: var(--color-signal); }
 
-/* Surface language: squared edges, ruled panels, restrained elevation. */
-[class~="rounded-xl"], [class~="rounded-2xl"], [class~="rounded-3xl"] { border-radius: 2px !important; }
-[class~="rounded-lg"] { border-radius: 3px !important; }
-[class~="rounded-md"] { border-radius: 2px !important; }
+/* Surface language: smooth and modern rounded edges for main site */
+.squared-ui [class~="rounded-xl"], .squared-ui [class~="rounded-2xl"], .squared-ui [class~="rounded-3xl"] { border-radius: 2px !important; }
+.squared-ui [class~="rounded-lg"] { border-radius: 3px !important; }
+.squared-ui [class~="rounded-md"] { border-radius: 2px !important; }
+
+/* Ambient Doodle Hardware-Accelerated Keyframes */
+@keyframes doodle-float-subtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes doodle-float-reverse {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+
+@keyframes doodle-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes doodle-twinkle {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  50% { transform: scale(1.2); opacity: 1; }
+}
+
+.animate-doodle-float {
+  animation: doodle-float-subtle 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-doodle-float-alt {
+  animation: doodle-float-reverse 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-doodle-spin {
+  animation: doodle-spin-slow 30s linear infinite;
+  will-change: transform;
+}
+
+.animate-doodle-twinkle {
+  animation: doodle-twinkle 4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Ambient Drifting Background Animations */
+@keyframes ambient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(60px, -45px, 0) scale(1.08);
+  }
+}
+
+@keyframes ambient-drift-reverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-50px, 40px, 0) scale(0.94);
+  }
+}
+
+@keyframes ambient-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.9;
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambient-drift 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ambient-drift-reverse {
+  animation: ambient-drift-reverse 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-ambient-pulse {
+  animation: ambient-pulse 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Marquee continuous scroll animations */
+@keyframes marquee-left {
+  0% { transform: translate3d(0%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes marquee-right {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
+}
+
+.animate-marquee-left {
+  display: flex;
+  width: max-content;
+  animation: marquee-left 35s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-right {
+  display: flex;
+  width: max-content;
+  animation: marquee-right 35s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-subjects {
+  display: flex;
+  width: max-content;
+  animation: marquee-left 34s linear infinite;
+  will-change: transform;
+}
+
+@keyframes marquee-up {
+  0% { transform: translate3d(0, 0%, 0); }
+  100% { transform: translate3d(0, -50%, 0); }
+}
+
+@keyframes marquee-down {
+  0% { transform: translate3d(0, -50%, 0); }
+  100% { transform: translate3d(0, 0%, 0); }
+}
+
+.animate-marquee-up {
+  display: flex;
+  flex-direction: column;
+  animation: marquee-up 24s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-up-slow {
+  display: flex;
+  flex-direction: column;
+  animation: marquee-up 28s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-down {
+  display: flex;
+  flex-direction: column;
+  animation: marquee-down 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-left:hover,
+.animate-marquee-right:hover,
+.animate-marquee-subjects:hover,
+.animate-marquee-up:hover,
+.animate-marquee-up-slow:hover,
+.animate-marquee-down:hover {
+  animation-play-state: paused;
+}
+
+@keyframes progress-bar-fill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+.animate-progress-fill {
+  transform-origin: left center;
+  animation: progress-bar-fill 4.8s linear forwards;
+  will-change: transform;
+}
+
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   border-radius: 2px !important;
   background-color: var(--color-elevated) !important;
@@ -109,11 +279,7 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .public-shell header { border-bottom-color: var(--color-border); }
 .public-shell header > div:first-child { height: 72px; }
 .public-shell header nav a { letter-spacing: .005em; }
-.public-shell footer img { filter: invert(1); }
 .public-shell main section { scroll-margin-top: 5rem; }
-.public-shell footer { background-color: var(--color-accent-strong); color: #f2f0e9; }
-.public-shell footer a { color: inherit; }
-.public-shell footer .text-muted, .public-shell footer [class*="text-muted"] { color: #bdc5bc !important; }
 .public-shell [class*="from-neutral-900"] { background: var(--color-elevated-2) !important; }
 .public-shell [class*="bg-black/40"] { background-color: color-mix(in srgb, var(--color-accent-strong) 32%, transparent); }
 

@@ -40,10 +40,20 @@ export function getSiteUrl(): string {
 }
 
 export function getDatabaseUrl(): string {
+  const val = cleanEnvValue(process.env.DATABASE_URL);
+  if (val) return val;
+  if (process.env.NODE_ENV === "development") {
+    return "postgresql://postgres:postgres@localhost:5432/acob?schema=public";
+  }
   return requireEnv("DATABASE_URL");
 }
 
 export function getDirectUrl(): string {
+  const val = cleanEnvValue(process.env.DIRECT_URL);
+  if (val) return val;
+  if (process.env.NODE_ENV === "development") {
+    return "postgresql://postgres:postgres@localhost:5432/acob?schema=public";
+  }
   return requireEnv("DIRECT_URL");
 }
 

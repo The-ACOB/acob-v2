@@ -6,6 +6,8 @@ import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/env";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
+import { SmoothScroll } from "@/components/layout/SmoothScroll";
+import { AmbientBackground } from "@/components/layout/AmbientBackground";
 import { Analytics } from "@vercel/analytics/next";
 
 const siteUrl = getSiteUrl();
@@ -106,6 +108,8 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-dvh bg-background font-sans text-primary antialiased">
+        <SmoothScroll />
+        <AmbientBackground />
         <NavigationProgress />
         {children}
       </body>

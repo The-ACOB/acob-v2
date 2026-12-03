@@ -6,15 +6,29 @@ import Image from "next/image";
 import { FileText, Download } from "lucide-react";
 
 export default async function StudyGuidesPage() {
-  const items = await db.content.findMany({
-    where: {
-      kind: "study_guide",
-      status: "published",
-    },
-    orderBy: {
-      publishedAt: "desc",
-    },
-  });
+  let items: Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    coverImageUrl: string | null;
+    fileUrl: string | null;
+    externalUrl: string | null;
+  }> = [];
+
+  try {
+    const dbItems = await db.content.findMany({
+      where: {
+        kind: "study_guide",
+        status: "published",
+      },
+      orderBy: {
+        publishedAt: "desc",
+      },
+    });
+    items = dbItems;
+  } catch {
+    items = [];
+  }
 
   return (
     <>

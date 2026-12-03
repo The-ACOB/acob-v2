@@ -21,17 +21,23 @@ export const revalidate = 60;
 export default async function CareersPage() {
   const now = new Date();
 
-  const raw: {
+  let raw: {
     id: string;
     title: string;
     department: string | null;
     description: string;
     requirements: string | null;
     deadline: Date | null;
-  }[] = await db.careerListing.findMany({
-    where: { status: "published" },
-    orderBy: { createdAt: "desc" },
-  });
+  }[] = [];
+
+  try {
+    raw = await db.careerListing.findMany({
+      where: { status: "published" },
+      orderBy: { createdAt: "desc" },
+    });
+  } catch {
+    raw = [];
+  }
 
   const openRoles = raw.filter(
     (r) => !r.deadline || r.deadline.getTime() >= now.getTime(),

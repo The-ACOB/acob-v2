@@ -10,6 +10,10 @@ import { getOlympiadPhase } from "@/lib/olympiads/lifecycle";
 import { OlympiadParticipationCta } from "@/components/public/OlympiadParticipationCta";
 import { OlympiadShareButton } from "@/components/public/OlympiadShareButton";
 import { getSiteUrl } from "@/lib/env";
+import {
+  FALLBACK_OLYMPIADS,
+  resolveOlympiadPosterUrl,
+} from "@/lib/olympiads/fallback";
 
 function formatDate(date: Date | null, fallback: string) {
   if (!date) return fallback;
@@ -23,16 +27,63 @@ function formatDate(date: Date | null, fallback: string) {
   }).format(date);
 }
 
+async function findPublishedOlympiad(id: string) {
+  try {
+    const dbOlympiad = await db.olympiad.findFirst({
+      where: { id, status: "published" },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        subject: true,
+        posterUrl: true,
+        durationMinutes: true,
+        eligibilityMode: true,
+        eligibilityGradeLevel: true,
+        eligibilityInstitution: true,
+        eligibilityAcademicLevel: true,
+        registrationEnabled: true,
+        registrationStartAt: true,
+        registrationEndAt: true,
+        startAt: true,
+        endAt: true,
+        status: true,
+      },
+    });
+    if (dbOlympiad) return dbOlympiad;
+  } catch {
+    // Graceful fallback when database is offline locally
+  }
+
+  const fallback = FALLBACK_OLYMPIADS.find((item) => item.id === id);
+  if (!fallback) return null;
+  return {
+    id: fallback.id,
+    title: fallback.title,
+    description: fallback.description,
+    subject: fallback.subject,
+    posterUrl: fallback.posterUrl,
+    durationMinutes: fallback.durationMinutes,
+    eligibilityMode: fallback.eligibilityMode ?? "open",
+    eligibilityGradeLevel: fallback.eligibilityGradeLevel ?? null,
+    eligibilityInstitution: fallback.eligibilityInstitution ?? null,
+    eligibilityAcademicLevel: fallback.eligibilityAcademicLevel ?? null,
+    registrationEnabled: fallback.registrationEnabled ?? false,
+    registrationStartAt: fallback.registrationStartAt ?? null,
+    registrationEndAt: fallback.registrationEndAt ?? null,
+    startAt: fallback.startAt,
+    endAt: fallback.endAt,
+    status: "published" as const,
+  };
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const olympiad = await db.olympiad.findFirst({
-    where: { id, status: "published" },
-    select: { title: true, description: true },
-  });
+  const olympiad = await findPublishedOlympiad(id);
   return {
     title: olympiad?.title ?? "Olympiad",
     description: olympiad?.description ?? undefined,
@@ -45,39 +96,29 @@ export default async function PublicOlympiadPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const olympiad = await db.olympiad.findFirst({
-    where: { id, status: "published" },
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      subject: true,
-      posterUrl: true,
-      durationMinutes: true,
-      eligibilityMode: true,
-      eligibilityGradeLevel: true,
-      eligibilityInstitution: true,
-      eligibilityAcademicLevel: true,
-      registrationEnabled: true,
-      registrationStartAt: true,
-      registrationEndAt: true,
-      startAt: true,
-      endAt: true,
-      status: true,
-    },
-  });
+  const olympiad = await findPublishedOlympiad(id);
   if (!olympiad) notFound();
 
-  const session = await getCurrentSession();
-  const registration = session
-    ? await db.olympiadRegistration.findUnique({
-        where: { olympiadId_userId: { olympiadId: id, userId: session.id } },
-      })
-    : null;
-  const eligible = session
-    ? await isEligibleForOlympiad(olympiad, session.id)
-    : false;
+  let session = null;
+  let registration = null;
+  let eligible = false;
+
+  try {
+    session = await getCurrentSession();
+    registration = session
+      ? await db.olympiadRegistration.findUnique({
+          where: { olympiadId_userId: { olympiadId: id, userId: session.id } },
+        })
+      : null;
+    eligible = session
+      ? await isEligibleForOlympiad(olympiad, session.id)
+      : false;
+  } catch {
+    // Offline fallback: treat as public unauthenticated view
+  }
+
   const phase = getOlympiadPhase(olympiad);
+  const poster = resolveOlympiadPosterUrl(olympiad.title, olympiad.posterUrl);
   const publicUrl = `${getSiteUrl()}/olympiads/${olympiad.id}`;
 
   return (
@@ -98,10 +139,10 @@ export default async function PublicOlympiadPage({
           </div>
 
           {/* Natural Poster Showcase (Fluid scaling, zero letterboxing) */}
-          {olympiad.posterUrl ? (
+          {poster ? (
             <div className="relative w-full rounded-xl border border-border overflow-hidden shadow-2xl bg-card">
               <Image
-                src={olympiad.posterUrl}
+                src={poster}
                 alt={olympiad.title}
                 width={1200}
                 height={675}

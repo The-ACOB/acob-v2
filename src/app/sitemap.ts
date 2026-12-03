@@ -63,33 +63,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }),
   );
 
-  const olympiads = await db.olympiad.findMany({
-    where: {
-      status: "published",
-    },
-    select: {
-      slug: true,
-      updatedAt: true,
-      startAt: true,
-      endAt: true,
-    },
-    orderBy: {
-      updatedAt: "desc",
-    },
-  });
+  let olympiadPages: MetadataRoute.Sitemap = [];
+  try {
+    const olympiads = await db.olympiad.findMany({
+      where: {
+        status: "published",
+      },
+      select: {
+        slug: true,
+        updatedAt: true,
+        startAt: true,
+        endAt: true,
+      },
+      orderBy: {
+        updatedAt: "desc",
+      },
+    });
 
-  const olympiadPages: MetadataRoute.Sitemap = olympiads.map((olympiad) => {
-    const isUpcoming = olympiad.startAt !== null && olympiad.startAt > now;
+    olympiadPages = olympiads.map((olympiad) => {
+      const isUpcoming = olympiad.startAt !== null && olympiad.startAt > now;
+      const isPast = olympiad.endAt !== null && olympiad.endAt < now;
 
-    const isPast = olympiad.endAt !== null && olympiad.endAt < now;
-
-    return {
-      url: `${siteUrl}/olympiads/${olympiad.slug}`,
-      lastModified: olympiad.updatedAt,
-      changeFrequency: isPast ? "monthly" : "weekly",
-      priority: isUpcoming ? 0.9 : 0.8,
-    };
-  });
+      return {
+        url: `${siteUrl}/olympiads/${olympiad.slug}`,
+        lastModified: olympiad.updatedAt,
+        changeFrequency: isPast ? "monthly" : "weekly",
+        priority: isUpcoming ? 0.9 : 0.8,
+      };
+    });
+  } catch (e) {
+    // Graceful fallback for offline build without live DB
+  }
 
   return [...staticPages, ...olympiadPages];
 }

@@ -49,7 +49,7 @@ export function ContactForm() {
       <div className="rounded-lg border border-accent/30 bg-accent/5 px-6 py-8">
         <h3 className="font-display text-xl text-primary">Message sent</h3>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-secondary">
-          Thanks for reaching out — a member of the ACOB team will get back to
+          Thanks for reaching out! A member of the ACOB team will get back to
           you by email as soon as possible.
         </p>
         <button

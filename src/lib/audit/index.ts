@@ -27,7 +27,11 @@ export async function recordAudit({ actorId, action, targetType, targetId, metad
     // headers() is unavailable outside a request context (e.g. seed scripts).
   }
 
-  await db.auditLog.create({
-    data: { actorId, action, targetType, targetId, metadata, ipAddress: ip, userAgent },
-  });
+  try {
+    await db.auditLog.create({
+      data: { actorId, action, targetType, targetId, metadata, ipAddress: ip, userAgent },
+    });
+  } catch (error) {
+    console.error("[audit] Failed to record audit log:", error);
+  }
 }
