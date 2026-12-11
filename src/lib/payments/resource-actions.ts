@@ -6,6 +6,8 @@ import { db } from "@/lib/db/client";
 import { requireAuth, requirePermission } from "@/lib/authz/guards";
 import { notify } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
+import { resourcePurchaseStatusEmail } from "@/lib/email/templates";
+import { getSiteUrl } from "@/lib/env";
 
 const submissionSchema = z.object({
   contentId: z.string().uuid(),
@@ -68,11 +70,21 @@ export async function reviewResourcePurchaseAction(input: { purchaseId: string; 
     metadata: { resourcePurchaseId: purchase.id, contentId: purchase.contentId },
     email: false,
   });
-  const safeTitle = purchase.content.title.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] ?? c));
+  let resourceLink: string | undefined;
+  try {
+    resourceLink = `${getSiteUrl()}/resources/${purchase.content.slug}`;
+  } catch {
+    resourceLink = undefined;
+  }
+
   await sendEmail({
     to: purchase.payer.email,
-    subject: approved ? "Your ACOB resource purchase has been verified" : "Update on your ACOB resource purchase",
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#202124"><p style="font-size:12px;letter-spacing:2px;color:#777">APPLIED COGNITIO OLYMPIAD BANGLADESH</p><h2>${approved ? "Purchase verified" : "Purchase not approved"}</h2><p>Your purchase of <strong>${safeTitle}</strong> has been ${approved ? "verified" : "reviewed and not approved"}.</p>${approved ? `<p>Your resource is now available in your dashboard.</p>` : `<p>${(parsed.data.rejectionReason || "Please contact support if you believe this is a mistake.").replace(/[&<>"']/g, "")}</p>`}<p style="margin-top:28px;color:#777;font-size:12px">ACOB Support Team</p></div>`,
+    ...resourcePurchaseStatusEmail({
+      resourceTitle: purchase.content.title,
+      approved,
+      rejectionReason: parsed.data.rejectionReason,
+      resourceLink,
+    }),
   });
   revalidatePath("/dashboard/payment-approvals");
   revalidatePath("/dashboard/purchases");

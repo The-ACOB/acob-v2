@@ -4,11 +4,8 @@ import { db } from "@/lib/db/client";
 import { hashPassword } from "./password";
 import { generateSecureToken } from "./tokens";
 import { sendEmail } from "@/lib/email";
+import { accountInviteEmail } from "@/lib/email/templates";
 import { getSiteUrl } from "@/lib/env";
-
-function inviteEmailHtml(fullName: string, link: string): string {
-  return `<p>Hi ${fullName},</p><p>An ACOB account has been created for you. Set your password to get started:</p><p><a href="${link}">${link}</a></p><p>This link expires in 24 hours.</p>`;
-}
 
 /**
  * Creates a new user with an unusable password (a random hash the
@@ -44,8 +41,10 @@ export async function createInvitedUser(params: { email: string; fullName: strin
 
   const delivery = await sendEmail({
     to: params.email,
-    subject: "You've been added to ACOB",
-    html: inviteEmailHtml(params.fullName, `${getSiteUrl()}/reset-password?token=${token}`),
+    ...accountInviteEmail({
+      fullName: params.fullName,
+      link: `${getSiteUrl()}/reset-password?token=${token}`,
+    }),
   });
   if (!delivery.delivered) {
     console.error("[auth] Invite email could not be delivered.", { userId: user.id });

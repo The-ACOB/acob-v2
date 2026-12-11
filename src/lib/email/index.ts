@@ -1,6 +1,6 @@
 import "server-only";
 import { getEmailConfig } from "@/lib/env";
-import { getSiteUrl } from "@/lib/env";
+import { escapeEmailHtml, renderAcobEmail } from "./layout";
 
 type SendEmailInput = {
   to: string;
@@ -171,141 +171,57 @@ export async function sendEmailBatch(
 }
 
 export function verificationEmailHtml(link: string) {
-  const logoUrl = `${getSiteUrl()}/assets/logo.png`;
+  const safeLink = escapeEmailHtml(link);
 
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Verify Your ACOB Account</title>
-    </head>
-    <body style="background-color: #050505; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 40px 0; color: #ededed;">
-      <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-        <!-- Brand Header with Larger Centered Logo -->
-        <tr>
-          <td align="center" style="padding: 28px 0 20px 0;">
-            <table border="0" cellpadding="0" cellspacing="0">
-              <tr>
-                <td align="center">
-                  <img src="${logoUrl}" alt="Applied Cognitio Olympiad Bangladesh" width="140" style="display: block; border-radius: 4px; object-fit: contain; margin: 0 auto;" />
-                </td>
-              </tr>
-              <tr>
-                <td align="center" style="padding-top: 6px;">
-                  <span style="color: #777777; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase;">Applied Cognitio Olympiad Bangladesh</span>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <!-- Main Card -->
-        <tr>
-          <td style="padding: 0 20px;">
-            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #0c0c0c; border: 1px solid #222222; border-radius: 12px; padding: 40px;">
-              <tr>
-                <td>
-                  <h1 style="color: #ffffff; font-size: 22px; font-weight: 500; margin-top: 0; margin-bottom: 16px; letter-spacing: -0.5px;">Verify your email address</h1>
-                  <p style="color: #a1a1a1; font-size: 15px; line-height: 1.6; margin-bottom: 30px; margin-top: 0;">
-                    You're almost ready to explore Applied Cognitio Olympiad Bangladesh. Click the secure button below to confirm your account and jump straight into your dashboard.
-                  </p>
-                  <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                    <tr>
-                      <td align="left">
-                        <a href="${link}" target="_blank" style="background-color: #ffffff; color: #000000; padding: 12px 28px; border-radius: 6px; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; box-shadow: 0 4px 14px rgba(255,255,255,0.1);">Verify Email Address</a>
-                      </td>
-                    </tr>
-                  </table>
-                  <div style="border-top: 1px solid #1a1a1a; margin-top: 35px; padding-top: 25px;">
-                    <p style="color: #666666; font-size: 13px; line-height: 1.5; margin: 0;">
-                      This link expires in 24 hours. If you didn't request an account with ACOB, you can safely ignore and delete this email.
-                    </p>
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <!-- Footer Info -->
-        <tr>
-          <td align="center" style="padding-top: 24px;">
-            <p style="color: #525252; font-size: 12px; margin: 0;">
-              &copy; Applied Cognitio Olympiad Bangladesh. All rights reserved.
-            </p>
-          </td>
-        </tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return renderAcobEmail({
+    title: "Verify your ACOB account",
+    preheader: "Confirm your email address to activate your ACOB account and enter your dashboard.",
+    eyebrow: "Account Verification",
+    heading: "Verify your email address",
+    bodyHtml: `
+      <p style="margin: 0 0 14px 0;">
+        You're almost ready to join <strong>Applied Cognitio Olympiad Bangladesh</strong>. Confirm your email address below to activate your account, register for Olympiads, and track your certificates.
+      </p>
+      <p style="margin: 0;">
+        This verification link expires in <strong>24 hours</strong>.
+      </p>
+    `,
+    cta: {
+      label: "Verify Email Address",
+      href: link,
+    },
+    noteHtml: `
+      <strong style="color: #0f172a;">Button not working?</strong> Copy and paste this secure link into your browser:<br />
+      <a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color: #1e5145; word-break: break-all; text-decoration: underline;">${safeLink}</a>
+    `,
+    footerNote: "If you didn't create an account with ACOB, you can safely ignore this email.",
+  });
 }
 
 export function passwordResetEmailHtml(link: string) {
-  const logoUrl = `${getSiteUrl()}/assets/logo.png`;
+  const safeLink = escapeEmailHtml(link);
 
-  return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Reset Your ACOB Password</title>
-    </head>
-    <body style="background-color: #050505; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 40px 0; color: #ededed;">
-      <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto;">
-        <!-- Brand Header with Larger Centered Logo -->
-        <tr>
-          <td align="center" style="padding: 28px 0 20px 0;">
-            <table border="0" cellpadding="0" cellspacing="0">
-              <tr>
-                <td align="center">
-                  <img src="${logoUrl}" alt="Applied Cognitio Olympiad Bangladesh" width="140" style="display: block; border-radius: 4px; object-fit: contain; margin: 0 auto;" />
-                </td>
-              </tr>
-              <tr>
-                <td align="center" style="padding-top: 6px;">
-                  <span style="color: #777777; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase;">Applied Cognitio Olympiad Bangladesh</span>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <!-- Main Card -->
-        <tr>
-          <td style="padding: 0 20px;">
-            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #0c0c0c; border: 1px solid #222222; border-radius: 12px; padding: 40px;">
-              <tr>
-                <td>
-                  <h1 style="color: #ffffff; font-size: 22px; font-weight: 500; margin-top: 0; margin-bottom: 16px; letter-spacing: -0.5px;">Reset your password</h1>
-                  <p style="color: #a1a1a1; font-size: 15px; line-height: 1.6; margin-bottom: 30px; margin-top: 0;">
-                    We received a request to reset your password for your ACOB account. Click the button below to choose a new password.
-                  </p>
-                  <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                    <tr>
-                      <td align="left">
-                        <a href="${link}" target="_blank" style="background-color: #ffffff; color: #000000; padding: 12px 28px; border-radius: 6px; font-size: 14px; font-weight: 500; text-decoration: none; display: inline-block; box-shadow: 0 4px 14px rgba(255,255,255,0.1);">Reset Password</a>
-                      </td>
-                    </tr>
-                  </table>
-                  <div style="border-top: 1px solid #1a1a1a; margin-top: 35px; padding-top: 25px;">
-                    <p style="color: #666666; font-size: 13px; line-height: 1.5; margin: 0;">
-                      This link expires in 1 hour. If you didn't request a password reset, you can safely ignore this email; your account remains secure.
-                    </p>
-                  </div>
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-        <!-- Footer Info -->
-        <tr>
-          <td align="center" style="padding-top: 24px;">
-            <p style="color: #525252; font-size: 12px; margin: 0;">
-              &copy; Applied Cognitio Olympiad Bangladesh. All rights reserved.
-            </p>
-          </td>
-        </tr>
-      </table>
-    </body>
-    </html>
-  `;
+  return renderAcobEmail({
+    title: "Reset your ACOB password",
+    preheader: "Use this secure link to choose a new password for your ACOB account.",
+    eyebrow: "Account Recovery",
+    heading: "Reset your password",
+    bodyHtml: `
+      <p style="margin: 0 0 14px 0;">
+        We received a request to reset the password for your ACOB account. Click the button below to set a new password.
+      </p>
+      <p style="margin: 0;">
+        For your security, this link expires in <strong>1 hour</strong> and can only be used once.
+      </p>
+    `,
+    cta: {
+      label: "Reset Password",
+      href: link,
+    },
+    noteHtml: `
+      <strong style="color: #0f172a;">Button not working?</strong> Copy and paste this secure link into your browser:<br />
+      <a href="${safeLink}" target="_blank" rel="noopener noreferrer" style="color: #1e5145; word-break: break-all; text-decoration: underline;">${safeLink}</a>
+    `,
+    footerNote: "If you didn't request a password reset, you can safely ignore this email; your password has not changed.",
+  });
 }
