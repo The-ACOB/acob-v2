@@ -1,9 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 export function SmoothScroll() {
+  const pathname = usePathname();
+  const isDashboard = pathname?.startsWith("/dashboard");
+
   useEffect(() => {
+    if (isDashboard) return;
     let isRunning = false;
     let targetY = window.scrollY;
     let currentY = window.scrollY;
@@ -78,7 +83,7 @@ export function SmoothScroll() {
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("scroll", onScroll);
     };
-  }, []);
+  }, [isDashboard]);
 
   return null;
 }

@@ -48,13 +48,17 @@ function matchesAcademicLevel(
   return required.includes(participant);
 }
 
-export async function isEligibleForOlympiad(
-  olympiad: EligibleOlympiad,
-  userId: string,
-): Promise<boolean> {
-  if (olympiad.eligibilityMode === "open") return true;
+export type EligibilityParticipantProfile = {
+  gradeLevel: string | null;
+  institution: string | null;
+  academicLevel: string | null;
+} | null;
 
-  const participant = await db.participant.findUnique({ where: { userId } });
+export function checkOlympiadEligibility(
+  olympiad: EligibleOlympiad,
+  participant: EligibilityParticipantProfile,
+): boolean {
+  if (olympiad.eligibilityMode === "open") return true;
   if (!participant) return false;
 
   const eligibleGrades = parseEligibleGrades(olympiad.eligibilityGradeLevel);
@@ -82,4 +86,22 @@ export async function isEligibleForOlympiad(
   );
 
   return gradeMatches && institutionMatches && academicLevelMatches;
+}
+
+export async function isEligibleForOlympiad(
+  olympiad: EligibleOlympiad,
+  userId: string,
+  prefetchedParticipant?: EligibilityParticipantProfile,
+): Promise<boolean> {
+  if (olympiad.eligibilityMode === "open") return true;
+
+  const participant =
+    prefetchedParticipant !== undefined
+      ? prefetchedParticipant
+      : await db.participant.findUnique({
+          where: { userId },
+          select: { gradeLevel: true, institution: true, academicLevel: true },
+        });
+
+  return checkOlympiadEligibility(olympiad, participant);
 }

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/lib/db/client";
 import { requireRole, AuthError } from "./guards";
 import {
@@ -289,6 +289,7 @@ export async function updateRolePermissionsAction(
     },
   });
 
+  revalidateTag("role-permissions", "max");
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/role-controls");
 

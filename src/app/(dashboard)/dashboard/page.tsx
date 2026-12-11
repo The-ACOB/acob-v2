@@ -1,4 +1,6 @@
 ﻿import type { Metadata } from "next";
+import { Suspense } from "react";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { getCurrentSession } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
@@ -10,8 +12,81 @@ import { Activity, CheckSquare, Users, Trophy, ClipboardCheck, Medal, ScrollText
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+const getCachedExecutiveStats = unstable_cache(
+  async () => {
+    const [
+      pendingApprovals,
+      totalUsers,
+      totalParticipants,
+      totalAmbassadors,
+      totalOlympiads,
+      draftOlympiads,
+      publishedOlympiads,
+      completedOlympiads,
+      totalRegistrations,
+      totalAttempts,
+      totalCertificates,
+      totalLetters,
+      roleCounts,
+      recentActivity,
+    ] = await Promise.all([
+      db.approvalRequest.count({ where: { status: "pending" } }),
+      db.user.count(),
+      db.participant.count(),
+      db.ambassador.count(),
+      db.olympiad.count(),
+      db.olympiad.count({ where: { status: "draft" } }),
+      db.olympiad.count({ where: { status: "published" } }),
+      db.olympiad.count({
+        where: {
+          OR: [
+            { resultsPublishedAt: { not: null } },
+            { endAt: { lt: new Date() } },
+          ],
+        },
+      }),
+      db.olympiadRegistration.count(),
+      db.attempt.count(),
+      db.certificate.count(),
+      db.recommendationLetter.count(),
+      db.role.findMany({
+        select: { key: true, _count: { select: { userRoles: true } } },
+        orderBy: { rank: "desc" },
+      }),
+      db.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: { id: true, action: true, createdAt: true },
+      }),
+    ]);
+
+    return {
+      pendingApprovals,
+      totalUsers,
+      totalParticipants,
+      totalAmbassadors,
+      totalOlympiads,
+      draftOlympiads,
+      publishedOlympiads,
+      completedOlympiads,
+      totalRegistrations,
+      totalAttempts,
+      totalCertificates,
+      totalLetters,
+      roleCounts,
+      recentActivity: recentActivity.map((log) => ({
+        id: log.id,
+        action: log.action,
+        createdAt: log.createdAt.toISOString(),
+      })),
+    };
+  },
+  ["executive-overview-stats"],
+  { revalidate: 45, tags: ["dashboard-overview"] },
+);
+
 async function ExecutiveOverview({ actorId }: { actorId: string }) {
-  const [
+  const {
     pendingApprovals,
     totalUsers,
     totalParticipants,
@@ -26,32 +101,7 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     totalLetters,
     roleCounts,
     recentActivity,
-  ] = await Promise.all([
-    db.approvalRequest.count({ where: { status: "pending" } }),
-    db.user.count(),
-    db.participant.count(),
-    db.ambassador.count(),
-    db.olympiad.count(),
-    db.olympiad.count({ where: { status: "draft" } }),
-    db.olympiad.count({ where: { status: "published" } }),
-    db.olympiad.count({
-      where: {
-        OR: [
-          { resultsPublishedAt: { not: null } },
-          { endAt: { lt: new Date() } },
-        ],
-      },
-    }),
-    db.olympiadRegistration.count(),
-    db.attempt.count(),
-    db.certificate.count(),
-    db.recommendationLetter.count(),
-    db.role.findMany({
-      select: { key: true, _count: { select: { userRoles: true } } },
-      orderBy: { rank: "desc" },
-    }),
-    db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
-  ]);
+  } = await getCachedExecutiveStats();
 
   void actorId;
 
@@ -173,7 +223,7 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
             <EmptyState title="No activity recorded yet" description="Security-sensitive actions will appear here as they happen." />
           ) : (
             <ol className="ml-1">
-              {recentActivity.map((log: { id: string; action: string; createdAt: Date }, index) => (
+              {recentActivity.map((log: { id: string; action: string; createdAt: string }, index) => (
                 <li key={log.id} className="relative flex gap-3 pb-4 last:pb-0">
                   {index < recentActivity.length - 1 ? <span aria-hidden="true" className="absolute left-[5px] top-3 h-[calc(100%-4px)] w-px bg-border" /> : null}
                   <span aria-hidden="true" style={index === 0 ? { borderColor: "var(--color-signal)" } : undefined} className={`relative mt-1 h-3 w-3 shrink-0 border bg-elevated ${index === 0 ? "" : "border-border-strong"}`}>
@@ -181,7 +231,7 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
                     <span className="text-sm leading-5 text-primary">{activityLabel(log.action)}</span>
-                    <time className="shrink-0 font-mono text-[10px] tabular-nums text-muted" dateTime={log.createdAt.toISOString()}>{log.createdAt.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
+                    <time className="shrink-0 font-mono text-[10px] tabular-nums text-muted" dateTime={log.createdAt}>{new Date(log.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
                   </div>
                 </li>
               ))}
@@ -403,6 +453,22 @@ async function RolePanels({ roleKeys, userId }: { roleKeys: string[]; userId: st
   );
 }
 
+function OverviewSkeleton() {
+  return (
+    <div className="flex flex-col gap-6 animate-pulse" aria-hidden="true">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="h-20 border border-border bg-elevated" />
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <div className="h-56 border border-border bg-elevated" />
+        <div className="h-56 border border-border bg-elevated" />
+      </div>
+    </div>
+  );
+}
+
 export default async function DashboardOverviewPage() {
   const session = await getCurrentSession();
   if (!session) return null;
@@ -414,11 +480,13 @@ export default async function DashboardOverviewPage() {
         description={primaryRoleLabel(session.roleKeys)}
       />
 
-      {session.roleKeys.some((r) => ["CEO", "COO", "CTO"].includes(r)) ? (
-        <ExecutiveOverview actorId={session.id} />
-      ) : (
-        <RolePanels roleKeys={session.roleKeys} userId={session.id} />
-      )}
+      <Suspense fallback={<OverviewSkeleton />}>
+        {session.roleKeys.some((r) => ["CEO", "COO", "CTO"].includes(r)) ? (
+          <ExecutiveOverview actorId={session.id} />
+        ) : (
+          <RolePanels roleKeys={session.roleKeys} userId={session.id} />
+        )}
+      </Suspense>
     </div>
   );
 }

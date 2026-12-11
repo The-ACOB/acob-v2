@@ -83,11 +83,29 @@ export const getCurrentSession = cache(
     try {
       session = await db.session.findUnique({
         where: { id: sessionId },
-        include: {
+        select: {
+          expiresAt: true,
           user: {
-            include: {
-              profile: true,
-              userRoles: { include: { role: true } },
+            select: {
+              id: true,
+              email: true,
+              status: true,
+              emailVerifiedAt: true,
+              profile: {
+                select: {
+                  fullName: true,
+                  avatarUrl: true,
+                },
+              },
+              userRoles: {
+                select: {
+                  role: {
+                    select: {
+                      key: true,
+                    },
+                  },
+                },
+              },
             },
           },
         },

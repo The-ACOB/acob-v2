@@ -1,7 +1,8 @@
 "use client";
 
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/Logo";
 import { resolveNavSections } from "@/lib/dashboard/nav-config";
 import { cn } from "@/lib/utils";
@@ -15,8 +16,42 @@ export function Sidebar({
   permissions: string[];
   roleLabel: string;
 }) {
-  const sections = resolveNavSections(roleKeys, permissions);
+  const sections = useMemo(
+    () => resolveNavSections(roleKeys, permissions),
+    [roleKeys, permissions],
+  );
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Warm dashboard routes during browser idle time so sidebar clicks react immediately.
+  useEffect(() => {
+    const toPrefetch = sections
+      .flatMap((section) => section.items.map((item) => item.href))
+      .filter((href) => href !== pathname);
+    if (toPrefetch.length === 0) return;
+
+    let cancelled = false;
+    const runPrefetch = () => {
+      if (cancelled) return;
+      for (const href of toPrefetch) {
+        router.prefetch(href);
+      }
+    };
+
+    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(runPrefetch, { timeout: 1500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+
+    const timer = setTimeout(runPrefetch, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [sections, pathname, router]);
 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-background lg:flex">
@@ -44,8 +79,9 @@ export function Sidebar({
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      prefetch
                       className={cn(
-                        "flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] transition-all",
+                        "flex items-center gap-3 rounded-md px-2.5 py-2 text-[13px] transition-colors",
                         active
                           ? "border border-border/70 bg-elevated font-medium text-primary shadow-xs"
                           : "text-secondary hover:bg-elevated/60 hover:text-primary",

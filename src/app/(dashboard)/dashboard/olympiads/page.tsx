@@ -8,7 +8,7 @@ import { DashboardPageHeader } from "@/components/dashboard/PageHeader";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { isEligibleForOlympiad } from "@/lib/exam/eligibility";
+import { checkOlympiadEligibility } from "@/lib/exam/eligibility";
 
 export const metadata: Metadata = { title: "Olympiads" };
 
@@ -36,6 +36,13 @@ export default async function OlympiadsPage() {
     const olympiads: StaffRow[] = await db.olympiad.findMany({
       orderBy: { createdAt: "desc" },
       take: 50,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        durationMinutes: true,
+        createdAt: true,
+      },
     });
 
     return (
@@ -109,53 +116,54 @@ export default async function OlympiadsPage() {
     );
   }
 
-  // Participant / Ambassador view
-  const published = await db.olympiad.findMany({
-    where: { status: "published" },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: {
-      id: true,
-      title: true,
-      description: true,
-      posterUrl: true,
-      subject: true,
-      durationMinutes: true,
-      startAt: true,
-      endAt: true,
-      eligibilityMode: true,
-      eligibilityGradeLevel: true,
-      eligibilityInstitution: true,
-      eligibilityAcademicLevel: true,
-    },
-  });
+  // Participant / Ambassador view — fetch all required data in a single parallel batch
+  const [published, participantProfile, myAttempts, myRegistrations] =
+    await Promise.all([
+      db.olympiad.findMany({
+        where: { status: "published" },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          posterUrl: true,
+          subject: true,
+          durationMinutes: true,
+          startAt: true,
+          endAt: true,
+          eligibilityMode: true,
+          eligibilityGradeLevel: true,
+          eligibilityInstitution: true,
+          eligibilityAcademicLevel: true,
+        },
+      }),
+      db.participant.findUnique({
+        where: { userId: session.id },
+        select: {
+          gradeLevel: true,
+          institution: true,
+          academicLevel: true,
+        },
+      }),
+      db.attempt.findMany({
+        where: { userId: session.id },
+        select: {
+          olympiadId: true,
+          status: true,
+        },
+      }),
+      db.olympiadRegistration.findMany({
+        where: { userId: session.id },
+        select: {
+          olympiadId: true,
+        },
+      }),
+    ]);
 
-  const eligiblePublished = (
-    await Promise.all(
-      published.map(async (olympiad) => ({
-        olympiad,
-        eligible: await isEligibleForOlympiad(olympiad, session.id),
-      })),
-    )
-  )
-    .filter((item) => item.eligible)
-    .map((item) => item.olympiad);
-
-  const [myAttempts, myRegistrations] = await Promise.all([
-    db.attempt.findMany({
-      where: { userId: session.id },
-      select: {
-        olympiadId: true,
-        status: true,
-      },
-    }),
-    db.olympiadRegistration.findMany({
-      where: { userId: session.id },
-      select: {
-        olympiadId: true,
-      },
-    }),
-  ]);
+  const eligiblePublished = published.filter((olympiad) =>
+    checkOlympiadEligibility(olympiad, participantProfile),
+  );
 
   const attemptByOlympiad = new Map(
     myAttempts.map((attempt) => [attempt.olympiadId, attempt.status]),

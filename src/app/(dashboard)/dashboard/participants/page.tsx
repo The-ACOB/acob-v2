@@ -90,16 +90,33 @@ export default async function ParticipantsPage({
     ],
   };
 
-  const users = await db.user.findMany({
-    where: userWhereClause,
-    take: 200,
-    include: {
-      profile: true,
-      participant: true,
-      userRoles: { include: { role: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const [users, participantInstitutions, participantGrades, dbRoles] =
+    await Promise.all([
+      db.user.findMany({
+        where: userWhereClause,
+        take: 200,
+        include: {
+          profile: true,
+          participant: true,
+          userRoles: { include: { role: true } },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      db.participant.findMany({
+        select: { institution: true },
+        distinct: ["institution"],
+        where: { institution: { not: null } },
+      }),
+      db.participant.findMany({
+        select: { gradeLevel: true },
+        distinct: ["gradeLevel"],
+        where: { gradeLevel: { not: null } },
+      }),
+      db.role.findMany({
+        select: { key: true },
+        orderBy: { key: "asc" },
+      }),
+    ]);
 
   const rows: Row[] = users.map((user) => ({
     id: user.participant?.id ?? user.id,
@@ -113,31 +130,14 @@ export default async function ParticipantsPage({
     ),
   }));
 
-  // Fetch unique institutions from Participants
-  const participantInstitutions = await db.participant.findMany({
-    select: { institution: true },
-    distinct: ["institution"],
-    where: { institution: { not: null } },
-  });
   const uniqueInstitutions = participantInstitutions
     .map((i) => i.institution)
     .filter(Boolean) as string[];
 
-  // Fetch unique grades from Participants
-  const participantGrades = await db.participant.findMany({
-    select: { gradeLevel: true },
-    distinct: ["gradeLevel"],
-    where: { gradeLevel: { not: null } },
-  });
   const uniqueGrades = participantGrades
     .map((g) => g.gradeLevel)
     .filter(Boolean) as string[];
 
-  // Fetch all dynamic roles from the database
-  const dbRoles = await db.role.findMany({
-    select: { key: true },
-    orderBy: { key: "asc" },
-  });
   const uniqueRoles = dbRoles.map((r) => r.key);
 
   return (

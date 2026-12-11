@@ -24,14 +24,31 @@ export default async function DashboardLayout({
     redirect("/login?next=/dashboard");
   }
 
-  const participant = await db.participant.findUnique({
-    where: { userId: session.id },
-    select: {
-      gender: true,
-      institution: true,
-      gradeLevel: true,
-    },
-  });
+  const roleLabel = primaryRoleLabel(session.roleKeys);
+
+  const [participant, permissionSet, rawNotifications] = await Promise.all([
+    db.participant.findUnique({
+      where: { userId: session.id },
+      select: {
+        gender: true,
+        institution: true,
+        gradeLevel: true,
+      },
+    }),
+    resolvePermissions(session.roleKeys),
+    db.notification.findMany({
+      where: { userId: session.id },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        title: true,
+        body: true,
+        createdAt: true,
+        readAt: true,
+      },
+    }),
+  ]);
 
   if (
     !participant ||
@@ -42,16 +59,7 @@ export default async function DashboardLayout({
     redirect("/onboarding");
   }
 
-  const roleLabel = primaryRoleLabel(session.roleKeys);
-  const permissions = Array.from(
-    await resolvePermissions(session.roleKeys),
-  );
-
-  const rawNotifications = await db.notification.findMany({
-    where: { userId: session.id },
-    orderBy: { createdAt: "desc" },
-    take: 8,
-  });
+  const permissions = Array.from(permissionSet);
 
   const notifications: NotificationItem[] = rawNotifications.map(
     (n: {

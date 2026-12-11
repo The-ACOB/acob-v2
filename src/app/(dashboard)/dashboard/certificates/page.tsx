@@ -42,7 +42,11 @@ export default async function CertificatesPage() {
           olympiad: true,
         },
       }),
-      db.olympiad.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+      db.olympiad.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: { id: true, title: true },
+      }),
     ]);
 
     return (

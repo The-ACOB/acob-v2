@@ -52,7 +52,7 @@ function CompactBarChart({
             contentStyle={{ border: "1px solid #d6d7ce", borderRadius: 2, background: "#fbfaf6", fontSize: 12 }}
             formatter={(value) => [String(value ?? 0), "Count"]}
           />
-          <Bar dataKey="value" fill={color} radius={[0, 1, 1, 0]} maxBarSize={13}>
+          <Bar dataKey="value" fill={color} radius={[0, 1, 1, 0]} maxBarSize={13} isAnimationActive={false}>
             {data.map((item) => (
               <Cell key={item.label} fill={item.value === 0 ? "#d6d7ce" : color} />
             ))}
@@ -84,7 +84,7 @@ export function RoleDistribution({
           <div className="relative h-36 w-36" role="img" aria-label={`Account composition, ${totalUsers} users`}>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={roles} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius="68%" outerRadius="92%" paddingAngle={1} stroke="#fbfaf6" strokeWidth={2}>
+                <Pie data={roles} dataKey="value" nameKey="label" cx="50%" cy="50%" innerRadius="68%" outerRadius="92%" paddingAngle={1} stroke="#fbfaf6" strokeWidth={2} isAnimationActive={false}>
                   {roles.map((role, index) => (
                     <Cell key={role.label} fill={softPalette[index % softPalette.length]} />
                   ))}

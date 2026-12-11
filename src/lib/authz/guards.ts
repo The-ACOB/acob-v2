@@ -1,4 +1,6 @@
 import "server-only";
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { getCurrentSession, type SessionUser } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import type { Permission } from "./permissions";
@@ -13,31 +15,53 @@ export class AuthError extends Error {
   }
 }
 
+const getCachedRolePermissionKeys = unstable_cache(
+  async (sortedRoleKeyList: string): Promise<string[]> => {
+    const roleKeys = sortedRoleKeyList ? sortedRoleKeyList.split(",") : [];
+    if (roleKeys.length === 0) return [];
+
+    const rows = await db.rolePermission.findMany({
+      where: {
+        role: {
+          key: {
+            in: roleKeys,
+          },
+        },
+      },
+      select: {
+        permission: {
+          select: {
+            key: true,
+          },
+        },
+      },
+    });
+
+    return [...new Set(rows.map((row) => row.permission.key))];
+  },
+  ["role-permissions"],
+  { revalidate: 300, tags: ["role-permissions"] },
+);
+
+const resolvePermissionsPerRequest = cache(
+  async (sortedRoleKeyList: string): Promise<Set<string>> => {
+    if (!sortedRoleKeyList) return new Set();
+    const keys = await getCachedRolePermissionKeys(sortedRoleKeyList);
+    return new Set(keys);
+  },
+);
+
 /**
  * Resolves the full permission set granted to a user's roles from the
- * database. Runtime permissions always come from RolePermission.
+ * database. Cached across requests (and per-request) and revalidated when
+ * role permissions change.
  */
 export async function resolvePermissions(
   roleKeys: string[],
 ): Promise<Set<string>> {
   if (roleKeys.length === 0) return new Set();
-
-  const rows = await db.rolePermission.findMany({
-    where: {
-      role: {
-        key: {
-          in: roleKeys,
-        },
-      },
-    },
-    include: {
-      permission: true,
-    },
-  });
-
-  return new Set(
-    rows.map((row: { permission: { key: string } }) => row.permission.key),
-  );
+  const normalized = [...new Set(roleKeys)].sort().join(",");
+  return resolvePermissionsPerRequest(normalized);
 }
 
 /**

@@ -58,19 +58,35 @@ export async function finalizeOlympiadResults(olympiadId: string) {
     await autoSubmitIfExpired(attempt, olympiad);
   }
 
-  const rankable = await db.attempt.findMany({
-    where: {
-      olympiadId,
-      status: { in: ["submitted", "expired_auto_submitted"] },
-      score: { not: null },
-    },
-    select: {
-      id: true,
-      userId: true,
-      score: true,
-      submittedAt: true,
-    },
-  });
+  const [rankable, staleNonRankableCount] = await Promise.all([
+    db.attempt.findMany({
+      where: {
+        olympiadId,
+        status: { in: ["submitted", "expired_auto_submitted"] },
+        score: { not: null },
+      },
+      select: {
+        id: true,
+        userId: true,
+        score: true,
+        submittedAt: true,
+        rank: true,
+        scoreLocked: true,
+      },
+    }),
+    db.attempt.count({
+      where: {
+        olympiadId,
+        rank: { not: null },
+        NOT: {
+          AND: [
+            { status: { in: ["submitted", "expired_auto_submitted"] } },
+            { score: { not: null } },
+          ],
+        },
+      },
+    }),
+  ]);
 
   const ranked = [...rankable].sort((a, b) => {
     const scoreDiff = (b.score ?? Number.NEGATIVE_INFINITY) - (a.score ?? Number.NEGATIVE_INFINITY);
@@ -83,24 +99,47 @@ export async function finalizeOlympiadResults(olympiadId: string) {
     return a.id.localeCompare(b.id);
   });
 
-  await db.$transaction(async (tx) => {
-    // Clear any old rank first so disqualified / otherwise ineligible
-    // attempts can never retain a stale position.
-    await tx.attempt.updateMany({
-      where: { olympiadId },
-      data: { rank: null, scoreLocked: false },
-    });
+  const alreadyFinalized =
+    staleNonRankableCount === 0 &&
+    ranked.every((row, index) => row.rank === index + 1 && row.scoreLocked);
 
-    for (let index = 0; index < ranked.length; index += 1) {
-      await tx.attempt.update({
-        where: { id: ranked[index].id },
-        data: {
-          rank: index + 1,
-          scoreLocked: true,
+  if (alreadyFinalized) {
+    return {
+      finalized: true as const,
+      reason: "finished" as const,
+      rankedCount: ranked.length,
+    };
+  }
+
+  await db.$transaction(async (tx) => {
+    if (staleNonRankableCount > 0) {
+      await tx.attempt.updateMany({
+        where: {
+          olympiadId,
+          rank: { not: null },
+          NOT: {
+            AND: [
+              { status: { in: ["submitted", "expired_auto_submitted"] } },
+              { score: { not: null } },
+            ],
+          },
         },
+        data: { rank: null, scoreLocked: false },
       });
     }
 
+    for (let index = 0; index < ranked.length; index += 1) {
+      const targetRank = index + 1;
+      if (ranked[index].rank !== targetRank || !ranked[index].scoreLocked) {
+        await tx.attempt.update({
+          where: { id: ranked[index].id },
+          data: {
+            rank: targetRank,
+            scoreLocked: true,
+          },
+        });
+      }
+    }
   });
 
   return {
