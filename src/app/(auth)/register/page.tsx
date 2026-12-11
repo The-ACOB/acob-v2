@@ -11,17 +11,23 @@ export default async function RegisterPage({
   searchParams: Promise<{ returnTo?: string }>;
 }) {
   const { returnTo } = await searchParams;
+  const loginHref = returnTo?.startsWith("/")
+    ? `/login?returnTo=${encodeURIComponent(returnTo)}`
+    : "/login";
+
   return (
     <AuthCard
+      mode="register"
+      returnTo={returnTo}
       eyebrow="Get started"
       title="Create your ACOB account"
-      description="Register to participate in ACOB Olympiads and track your progress."
+      description="Register for free to participate in ACOB Olympiads and track your progress."
       footer={
-        <p>
+        <p className="text-center sm:text-left">
           Already have an account?{" "}
           <Link
-            href="/login"
-            className="text-primary underline underline-offset-4"
+            href={loginHref}
+            className="font-semibold text-[#1e5145] hover:text-[#163c34] underline underline-offset-4 transition-colors"
           >
             Sign in
           </Link>

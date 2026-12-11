@@ -3,10 +3,15 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Mail } from "lucide-react";
 import { forgotPasswordSchema } from "@/lib/auth/validation";
 import { forgotPasswordAction } from "@/lib/auth/actions";
 import { FormField, fieldClasses } from "@/components/ui/FormField";
-import { Button } from "@/components/ui/Button";
+import {
+  AuthPrimaryButton,
+  AuthSuccessBox,
+} from "@/components/auth/AuthFieldPrimitives";
+import { cn } from "@/lib/utils";
 import type { z } from "zod";
 
 type Values = z.infer<typeof forgotPasswordSchema>;
@@ -28,24 +33,41 @@ export function ForgotPasswordForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-lg border border-border-strong bg-elevated px-6 py-8">
-        <h2 className="font-display text-xl text-primary">Check your email</h2>
-        <p className="mt-2 text-sm leading-relaxed text-secondary">
-          If an account exists for that address, a password reset link is on
-          its way.
-        </p>
-      </div>
+      <AuthSuccessBox
+        title="Check your email"
+        description="If an account exists for that address, a password reset link is on its way."
+      />
     );
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <FormField label="Email" htmlFor="email" error={errors.email?.message}>
-        <input id="email" type="email" className={fieldClasses} autoComplete="email" {...register("email")} />
+        <div className="relative">
+          <Mail
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+          />
+          <input
+            id="email"
+            type="email"
+            placeholder="you@example.com"
+            className={cn(fieldClasses, "pl-10")}
+            autoComplete="email"
+            {...register("email")}
+          />
+        </div>
       </FormField>
-      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-2">
-        {isSubmitting ? "Sending…" : "Send reset link"}
-      </Button>
+
+      <AuthPrimaryButton
+        isSubmitting={isSubmitting}
+        idleLabel="Send reset link"
+        loadingLabel="Sending…"
+      />
     </form>
   );
 }

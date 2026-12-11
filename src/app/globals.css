@@ -268,6 +268,28 @@ input:not([type="checkbox"]):not([type="radio"]), select, textarea {
 }
 input::placeholder, textarea::placeholder { color: var(--color-text-muted) !important; }
 input:focus, select:focus, textarea:focus { border-color: var(--color-accent) !important; box-shadow: 0 0 0 1px var(--color-accent); }
+
+/* Auth experience blends with homepage rounded-xl / pill surface language */
+.auth-shell input:not([type="checkbox"]):not([type="radio"]) {
+  border-radius: 0.75rem !important;
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background-color var(--duration-fast) ease;
+}
+.auth-shell input:not([type="checkbox"]):not([type="radio"]):hover {
+  border-color: #94a3b8 !important;
+}
+.auth-shell input:not([type="checkbox"]):not([type="radio"]):focus {
+  border-color: var(--color-accent) !important;
+  box-shadow: 0 0 0 3px rgba(30, 81, 69, 0.12) !important;
+}
+.auth-shell input:-webkit-autofill,
+.auth-shell input:-webkit-autofill:hover,
+.auth-shell input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text-primary) !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
 table { border-collapse: collapse; }
 thead { background-color: var(--color-elevated-2); }
 tbody tr { transition: background-color var(--duration-fast) ease; }

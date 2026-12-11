@@ -6,8 +6,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { resetPasswordSchema } from "@/lib/auth/validation";
 import { resetPasswordAction } from "@/lib/auth/actions";
-import { FormField, fieldClasses } from "@/components/ui/FormField";
-import { Button } from "@/components/ui/Button";
+import { FormField } from "@/components/ui/FormField";
+import {
+  AuthErrorBanner,
+  AuthPasswordInput,
+  AuthPrimaryButton,
+  AuthSuccessBox,
+} from "@/components/auth/AuthFieldPrimitives";
 import type { z } from "zod";
 
 type Values = z.infer<typeof resetPasswordSchema>;
@@ -38,31 +43,46 @@ export function ResetPasswordForm({ token }: { token: string }) {
 
   if (done) {
     return (
-      <div className="rounded-lg border border-border-strong bg-elevated px-6 py-8">
-        <h2 className="font-display text-xl text-primary">Password updated</h2>
-        <p className="mt-2 text-sm leading-relaxed text-secondary">
-          Redirecting you to sign in…
-        </p>
-      </div>
+      <AuthSuccessBox
+        title="Password updated"
+        description="Redirecting you to sign in…"
+      />
     );
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex flex-col gap-5"
+    >
       <input type="hidden" {...register("token")} />
-      <FormField label="New password" htmlFor="password" error={errors.password?.message}>
-        <input
+
+      <FormField
+        label="New password"
+        htmlFor="password"
+        error={errors.password?.message}
+      >
+        <AuthPasswordInput
           id="password"
-          type="password"
-          className={fieldClasses}
+          placeholder="Enter a new password"
           autoComplete="new-password"
           {...register("password")}
         />
+        {!errors.password?.message ? (
+          <p className="text-[11px] text-slate-500">
+            Must be at least 10 characters.
+          </p>
+        ) : null}
       </FormField>
-      {serverError ? <p className="text-xs text-error">{serverError}</p> : null}
-      <Button type="submit" variant="primary" disabled={isSubmitting} className="mt-2">
-        {isSubmitting ? "Updating…" : "Update password"}
-      </Button>
+
+      {serverError ? <AuthErrorBanner message={serverError} /> : null}
+
+      <AuthPrimaryButton
+        isSubmitting={isSubmitting}
+        idleLabel="Update password"
+        loadingLabel="Updating…"
+      />
     </form>
   );
 }

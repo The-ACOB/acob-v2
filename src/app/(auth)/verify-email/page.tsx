@@ -5,7 +5,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { verifyEmailAction } from "@/lib/auth/actions";
-import { Button } from "@/components/ui/Button";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +58,7 @@ function VerifyEmailContent() {
         description="Please wait while we confirm your account and sign you in."
       >
         <div className="flex items-center justify-center py-6">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1e5145] border-t-transparent" />
         </div>
       </AuthCard>
     );
@@ -73,7 +72,7 @@ function VerifyEmailContent() {
         description="Signing you in and routing you to your onboarding..."
       >
         <div className="flex items-center justify-center py-6">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+          <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1e5145] border-t-transparent" />
         </div>
       </AuthCard>
     );
@@ -84,16 +83,21 @@ function VerifyEmailContent() {
       eyebrow="Account verification"
       title="Verification failed"
       description={errorMessage}
-    >
-      <Button href="/login" variant="secondary">
-        Continue to sign in
-      </Button>
-
-      <p className="mt-4 text-xs text-muted">
-        <Link href="/" className="underline underline-offset-4">
+      footer={
+        <Link
+          href="/"
+          className="font-semibold text-[#1e5145] hover:text-[#163c34] underline underline-offset-4 transition-colors"
+        >
           Back to ACOB
         </Link>
-      </p>
+      }
+    >
+      <Link
+        href="/login"
+        className="inline-flex w-full items-center justify-center rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-900 hover:border-[#1e5145] hover:text-[#1e5145] transition-colors"
+      >
+        Continue to sign in
+      </Link>
     </AuthCard>
   );
 }
@@ -108,7 +112,7 @@ export default function VerifyEmailPage() {
           description="Preparing verification..."
         >
           <div className="flex items-center justify-center py-6">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
+            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#1e5145] border-t-transparent" />
           </div>
         </AuthCard>
       }
