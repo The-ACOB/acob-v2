@@ -307,11 +307,12 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 /* Dashboard becomes an indexed workspace with a quiet green rail. */
 .dashboard-shell { background-color: var(--color-background); }
-.dashboard-shell aside { background-color: var(--color-accent-strong); color: #f2f0e9; border-color: #35584d; }
-.dashboard-shell aside p { color: #a9bdb0; }
-.dashboard-shell aside a { color: #e7ede7; border-color: transparent; border-radius: 2px !important; }
-.dashboard-shell aside a:hover { background: #ffffff10; color: white; }
-.dashboard-shell aside a[aria-current="page"], .dashboard-shell aside a.bg-elevated { background: #ffffff16; border-color: #ffffff28; color: white; }
+.dashboard-shell aside, .dashboard-mobile-drawer { background-color: var(--color-accent-strong); color: #f2f0e9; border-color: #35584d; }
+.dashboard-mobile-drawer > div { border-color: #35584d; }
+.dashboard-shell aside p, .dashboard-mobile-drawer p { color: #a9bdb0; }
+.dashboard-shell aside a, .dashboard-mobile-drawer a { color: #e7ede7; border-color: transparent; border-radius: 2px !important; }
+.dashboard-shell aside a:hover, .dashboard-mobile-drawer a:hover { background: #ffffff10; color: white; }
+.dashboard-shell aside a[aria-current="page"], .dashboard-shell aside a.bg-elevated, .dashboard-mobile-drawer a[aria-current="page"] { background: #ffffff16; border-color: #ffffff28; color: white; }
 .dashboard-shell aside a[class*="bg-elevated"] { color: white; }
 .dashboard-shell aside a[class*="bg-elevated"] svg { color: #e47a5f; }
 .dashboard-shell header { background-color: color-mix(in srgb, var(--color-background) 94%, transparent); }
