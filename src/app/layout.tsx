@@ -8,6 +8,7 @@ import { getSiteUrl } from "@/lib/env";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
 import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { AmbientBackground } from "@/components/layout/AmbientBackground";
+import { OfflineSupportProvider } from "@/components/offline/OfflineSupportProvider";
 import { Analytics } from "@vercel/analytics/next";
 
 const siteUrl = getSiteUrl();
@@ -111,6 +112,7 @@ export default function RootLayout({
         <SmoothScroll />
         <AmbientBackground />
         <NavigationProgress />
+        <OfflineSupportProvider />
         {children}
       </body>
     </html>
