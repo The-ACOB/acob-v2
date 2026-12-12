@@ -1,4 +1,4 @@
-const CACHE_NAME = "acob-offline-v1";
+const CACHE_NAME = "acob-offline-v2";
 const OFFLINE_URL = "/offline";
 const PRECACHE_URLS = [
   OFFLINE_URL,
@@ -14,27 +14,31 @@ const INLINE_FALLBACK_HTML = `<!DOCTYPE html>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>You are offline — ACOB</title>
   <style>
-    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #f3f4f1; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 24px; }
-    .card { max-width: 520px; width: 100%; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px -16px rgba(15, 23, 42, 0.12); }
-    .top { background: linear-gradient(135deg, #0c241e 0%, #163c34 55%, #1e5145 100%); color: #ffffff; padding: 28px 32px; border-bottom: 3px solid #7dc6b2; }
-    .motto { font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #b6e2d5; margin: 0 0 10px 0; }
-    .top h2 { margin: 0; font-family: Georgia, serif; font-size: 24px; line-height: 1.2; }
-    .body { padding: 30px 32px; }
-    .body p { margin: 0 0 22px 0; color: #475569; font-size: 15px; line-height: 1.6; }
-    .btn { display: inline-block; background: #163c34; color: #ffffff; border: 0; border-radius: 9999px; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; background: #f3f4f1; color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    header { height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #e2e8f0; background: #f3f4f1; }
+    .brand { font-family: Georgia, serif; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #0f172a; }
+    .pill { font-family: ui-monospace, monospace; font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; padding: 6px 12px; border-radius: 9999px; background: #fef3c7; color: #78350f; border: 1px solid #fde68a; }
+    main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 64px 24px; background: linear-gradient(135deg, #0c241e 0%, #163c34 55%, #0a1d18 100%); color: #ffffff; }
+    h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(32px, 5vw, 52px); line-height: 1.08; letter-spacing: -0.03em; }
+    .motto { margin: 18px 0 0 0; font-family: Georgia, serif; font-size: 20px; color: #b6e2d5; }
+    .copy { margin: 18px auto 0 auto; max-width: 540px; font-size: 16px; line-height: 1.65; color: rgba(226, 232, 240, 0.9); }
+    .btn { margin-top: 32px; background: #ffffff; color: #0f172a; border: 0; border-radius: 9999px; padding: 14px 30px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35); }
+    footer { padding: 18px 24px; background: #163c34; border-top: 1px solid #1e5145; color: rgba(255, 255, 255, 0.8); font-size: 12px; text-align: center; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <div class="top">
-      <p class="motto">Curiosity Over Memorisation</p>
-      <h2>You&rsquo;re currently offline</h2>
-    </div>
-    <div class="body">
-      <p>Applied Cognitio Olympiad Bangladesh requires an internet connection to load this page. Check your Wi-Fi or mobile data and try again.</p>
-      <button class="btn" onclick="window.location.reload()">Try again</button>
-    </div>
-  </div>
+  <header>
+    <span class="brand">ACOB</span>
+    <span class="pill">Offline</span>
+  </header>
+  <main>
+    <h1>You&rsquo;re Currently Offline</h1>
+    <p class="motto">Curiosity Over Memorisation</p>
+    <p class="copy">Applied Cognitio Olympiad Bangladesh needs an active internet connection to load live Olympiads, results, and your participant portal.</p>
+    <button class="btn" onclick="window.location.reload()">Try again</button>
+  </main>
+  <footer>&copy; Applied Cognitio Olympiad Bangladesh &middot; Dhaka, Bangladesh</footer>
 </body>
 </html>`;
 
