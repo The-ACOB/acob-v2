@@ -27,7 +27,6 @@ export type ContentRow = {
   coverImageUrl?: string | null; // <--- Added
   isPaid?: boolean;
   price?: string | null;
-  paymentQrCodeUrl?: string | null;
   status: "draft" | "published" | "unpublished" | "archived";
   publishedAt: string | null;
 };
@@ -148,7 +147,6 @@ export function ContentManager({
           coverImageUrl: editing.coverImageUrl ?? "",
           isPaid: editing.isPaid ?? false,
           price: editing.price ?? "",
-          paymentQrCodeUrl: editing.paymentQrCodeUrl ?? "", // <--- Passed to form
         }}
         onSubmit={(values) => updateContentAction(editing.id, kind, values)}
         onDone={() => setMode("none")}
