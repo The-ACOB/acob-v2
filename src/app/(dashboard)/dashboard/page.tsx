@@ -193,24 +193,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
         </section>
       </div>
 
-      <section className="border-y border-border py-4" aria-label="Organisation snapshot">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="field-kicker">05 / Organisation</p>
-            <h2 className="mt-1 font-display text-lg text-primary">Organisation snapshot</h2>
-          </div>
-          <div className="grid grid-cols-2 divide-x divide-border border border-border bg-elevated sm:min-w-[360px]">
-            <div className="px-4 py-2.5">
-              <span className="block text-[11px] text-secondary">Certificates issued</span>
-              <span className="font-mono text-lg tabular-nums text-primary">{totalCertificates}</span>
-            </div>
-            <div className="px-4 py-2.5">
-              <span className="block text-[11px] text-secondary">Letters issued</span>
-              <span className="font-mono text-lg tabular-nums text-primary">{totalLetters}</span>
-            </div>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }
