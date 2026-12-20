@@ -156,13 +156,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
           )}
         </section>
 
-        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="participation-title">
-          <div className="mb-4 border-b border-border pb-3">
-            <p className="field-kicker">03 / Engagement</p>
-            <h2 id="participation-title" className="mt-2 font-display text-xl text-primary">Participation</h2>
-          </div>
-          <ComparisonBars data={participation} name="Registrations and attempts" />
-        </section>
 
         <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="recent-activity-title">
           <div className="mb-4 flex items-end justify-between border-b border-border pb-3">
