@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { primaryRoleLabel } from "@/lib/dashboard/nav-config";
 import { DashboardPageHeader } from "@/components/dashboard/PageHeader";
 import { ComparisonBars, type ExecutiveChartDatum } from "@/components/dashboard/ExecutiveCharts";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { Activity, CheckSquare, Users, Trophy, ClipboardCheck, Medal, ScrollText, UserRound, RadioTower, ChartNoAxesCombined, Award } from "lucide-react";
+import { Activity, CheckSquare, Users, Trophy, ScrollText, UserRound, RadioTower, Award } from "lucide-react";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -20,14 +20,10 @@ const getCachedExecutiveStats = unstable_cache(
       totalParticipants,
       totalAmbassadors,
       totalOlympiads,
-      draftOlympiads,
-      publishedOlympiads,
-      completedOlympiads,
       totalRegistrations,
       totalAttempts,
       totalCertificates,
       totalLetters,
-      roleCounts,
       purchaseProductCounts,
       recentActivity,
     ] = await Promise.all([
@@ -36,24 +32,10 @@ const getCachedExecutiveStats = unstable_cache(
       db.participant.count(),
       db.ambassador.count(),
       db.olympiad.count(),
-      db.olympiad.count({ where: { status: "draft" } }),
-      db.olympiad.count({ where: { status: "published" } }),
-      db.olympiad.count({
-        where: {
-          OR: [
-            { resultsPublishedAt: { not: null } },
-            { endAt: { lt: new Date() } },
-          ],
-        },
-      }),
       db.olympiadRegistration.count(),
       db.attempt.count(),
       db.certificate.count(),
       db.recommendationLetter.count(),
-      db.role.findMany({
-        select: { key: true, _count: { select: { userRoles: true } } },
-        orderBy: { rank: "desc" },
-      }),
       db.resourcePurchase.groupBy({
         by: ["contentId"],
         where: { status: "approved" },
@@ -74,14 +56,10 @@ const getCachedExecutiveStats = unstable_cache(
       totalParticipants,
       totalAmbassadors,
       totalOlympiads,
-      draftOlympiads,
-      publishedOlympiads,
-      completedOlympiads,
       totalRegistrations,
       totalAttempts,
       totalCertificates,
       totalLetters,
-      roleCounts,
       purchaseProductCounts,
       recentActivity: recentActivity.map((log) => ({
         id: log.id,
@@ -115,33 +93,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
 
   void actorId;
 
-  const roleLabels: Record<string, string> = {
-    CEO: "CEO",
-    COO: "COO",
-    CTO: "CTO",
-    CONTENT_MEDIA: "Content & media",
-    HR_PR: "HR & PR",
-    ACADEMIC: "Academic",
-    SUPPORT: "Support",
-    AMBASSADOR: "Ambassador",
-    PARTICIPANT: "Participant",
-  };
-  const sortedRoles: ExecutiveChartDatum[] = roleCounts
-    .map((row, index) => ({
-      label: roleLabels[row.key] ?? row.key.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase()),
-      value: row._count.userRoles,
-      index,
-    }))
-    .sort((a, b) => b.value - a.value || a.index - b.index)
-    .map(({ label, value }) => ({ label, value }));
-  const assignedAccounts = roleCounts.reduce((sum, row) => sum + row._count.userRoles, 0);
-  const roleCompositionIsComplete =
-    totalUsers > 0 && assignedAccounts === totalUsers && roleCounts.length <= 6;
-  const olympiadStatus: ExecutiveChartDatum[] = [
-    { label: "Draft", value: draftOlympiads },
-    { label: "Published", value: publishedOlympiads },
-    { label: "Completed", value: completedOlympiads },
-  ];
   const participation: ExecutiveChartDatum[] = [
     { label: "Registrations", value: totalRegistrations },
     { label: "Attempts", value: totalAttempts },
@@ -172,9 +123,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     { label: "Participants", value: totalParticipants, icon: UserRound },
     { label: "Ambassadors", value: totalAmbassadors, icon: RadioTower },
     { label: "Olympiads", value: totalOlympiads, icon: Trophy },
-    { label: "Draft / published", value: `${draftOlympiads} / ${publishedOlympiads}`, icon: ClipboardCheck },
-    { label: "Completed", value: completedOlympiads, icon: Medal },
-    { label: "Registrations / attempts", value: `${totalRegistrations} / ${totalAttempts}`, icon: ChartNoAxesCombined },
     { label: "Certificates issued", value: totalCertificates, icon: Award },
     { label: "Letters issued", value: totalLetters, icon: ScrollText },
   ];
@@ -184,7 +132,7 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
       <section aria-label="Executive summary">
         <div className="mb-3 flex items-center justify-between">
           <p className="field-kicker">At a glance</p>
-          <span className="font-mono text-[10px] tabular-nums text-muted">10 KEY MEASURES</span>
+          <span className="font-mono text-[10px] tabular-nums text-muted">7 KEY MEASURES</span>
         </div>
         <div className="grid grid-cols-2 border-l border-t border-border sm:grid-cols-3 lg:grid-cols-5">
           {kpis.map(({ label, value, icon: Icon }, index) => (
