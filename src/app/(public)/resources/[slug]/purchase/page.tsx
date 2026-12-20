@@ -18,7 +18,7 @@ export default async function ResourcePurchasePage({ params }: { params: Promise
     <Link href={`/resources/${slug}`} className="text-xs text-muted hover:text-primary">← Back to resource</Link>
     <div className="mt-6 overflow-hidden rounded-2xl border border-border bg-elevated shadow-xl">
       <div className="border-b border-border px-6 py-6 sm:px-8"><p className="text-[10px] font-mono uppercase tracking-[.2em] text-accent">Secure resource checkout</p><h1 className="mt-3 font-display text-3xl text-primary">Complete your purchase</h1><p className="mt-2 text-sm text-secondary">{resource.title}</p><p className="mt-4 text-3xl font-semibold text-primary">৳{Number(resource.price).toLocaleString("en-BD", { minimumFractionDigits: 2 })}</p></div>
-      <div className="p-6 sm:p-8"><ResourceCheckout contentId={resource.id} paymentReference={`ACOB-${resource.id.slice(0, 8).toUpperCase()}`} /></div>
+      <div className="p-6 sm:p-8"><ResourceCheckout contentId={resource.id} paymentReference={`ACOB-${resource.id.slice(0, 10).toUpperCase()}`} /></div>
     </div>
     <p className="mt-5 text-center text-xs text-muted">Your payment is manually verified by the ACOB team. Do not submit a transaction more than once.</p>
   </div></main>;
