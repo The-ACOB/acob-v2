@@ -6,7 +6,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import { primaryRoleLabel } from "@/lib/dashboard/nav-config";
 import { DashboardPageHeader } from "@/components/dashboard/PageHeader";
-import { ComparisonBars, type ExecutiveChartDatum } from "@/components/dashboard/ExecutiveCharts";
+import { ComparisonBars, ProductPurchaseChart, type ExecutiveChartDatum } from "@/components/dashboard/ExecutiveCharts";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Activity, CheckSquare, Users, Trophy, ScrollText, UserRound, RadioTower, Award } from "lucide-react";
 
@@ -149,23 +149,25 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
       </section>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <section className="min-w-0 border border-border bg-elevated xl:col-span-7" aria-labelledby="purchase-products-title">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
-            <div>
-              <p className="field-kicker">Commerce / 01</p>
-              <h2 id="purchase-products-title" className="mt-2 font-display text-xl text-primary">Purchases by product</h2>
-              <p className="mt-1 text-xs text-secondary">Approved resource purchases, ranked by volume.</p>
+        <section className="min-w-0 overflow-hidden border border-border bg-elevated xl:col-span-7" aria-labelledby="purchase-products-title">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6 sm:py-5">
+            <div className="min-w-0">
+              <p className="field-kicker">Commerce analytics</p>
+              <h2 id="purchase-products-title" className="mt-1.5 font-display text-xl tracking-tight text-primary sm:text-2xl">Product performance</h2>
+              <p className="mt-1 text-xs text-secondary">Approved resource purchases, by product.</p>
             </div>
-            <div className="border border-border bg-background px-3 py-2 text-right">
-              <p className="font-mono text-lg tabular-nums text-primary">{totalProductPurchases.toLocaleString()}</p>
-              <p className="text-[9px] uppercase tracking-wider text-muted">Total purchases</p>
+            <div className="shrink-0 text-right">
+              <p className="font-mono text-2xl font-medium tabular-nums tracking-tight text-primary sm:text-3xl">{totalProductPurchases.toLocaleString()}</p>
+              <p className="mt-0.5 text-[9px] font-medium uppercase tracking-[0.14em] text-muted">Total sales</p>
             </div>
           </div>
-          <div className="p-4 sm:p-5">
+          <div className="px-4 py-5 sm:px-6 sm:py-6">
             {purchaseProductData.length ? (
-              <ComparisonBars data={purchaseProductData} name="Approved purchases by product" />
+              <ProductPurchaseChart data={purchaseProductData} name="Approved resource purchases by product" />
             ) : (
-              <EmptyState title="No completed purchases yet" description="Approved product purchases will appear here." />
+              <div className="py-5">
+                <EmptyState title="No approved purchases yet" description="Product sales will appear here once a purchase is approved." />
+              </div>
             )}
           </div>
         </section>
