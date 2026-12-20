@@ -11,7 +11,6 @@ import { getSiteUrl } from "@/lib/env";
 
 const submissionSchema = z.object({
   contentId: z.string().uuid(),
-  method: z.enum(["bkash", "nagad"]),
   senderNumber: z.string().trim().min(8).max(30),
   transactionId: z.string().trim().min(3).max(100),
 });
@@ -22,7 +21,7 @@ export async function submitResourcePurchaseAction(input: unknown) {
   if (!parsed.success) return { ok: false as const, error: parsed.error.issues[0]?.message ?? "Invalid payment details." };
 
   const resource = await db.content.findFirst({ where: { id: parsed.data.contentId, kind: "resource", status: "published", isPaid: true } });
-  if (!resource || !resource.price || !resource.paymentQrCodeUrl) return { ok: false as const, error: "This paid resource is not available for purchase right now." };
+  if (!resource || !resource.price) return { ok: false as const, error: "This paid resource is not available for purchase right now." };
 
   const existing = await db.resourcePurchase.findFirst({ where: { contentId: resource.id, userId: session.id, status: { in: ["pending", "approved"] } } });
   if (existing?.status === "approved") return { ok: false as const, error: "You already own this resource." };
@@ -36,7 +35,7 @@ export async function submitResourcePurchaseAction(input: unknown) {
 
   const purchase = await db.resourcePurchase.create({ data: {
     contentId: resource.id, userId: session.id, amount: resource.price,
-    method: parsed.data.method, senderNumber: parsed.data.senderNumber,
+    method: "bkash", senderNumber: parsed.data.senderNumber,
     transactionId: parsed.data.transactionId, status: "pending",
   } });
   revalidatePath("/dashboard/purchases");
