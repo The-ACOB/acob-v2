@@ -62,7 +62,7 @@ export default async function PaymentApprovalsPage() {
   }));
 
   const resourcePurchases = await db.resourcePurchase.findMany({ where: { status: "pending" }, include: { content: true, payer: true }, orderBy: { createdAt: "asc" } });
-  const serializedResourcePurchases = resourcePurchases.map(p => ({ id: p.id, resourceTitle: p.content.title, paymentReference: `ACOB-${p.contentId.slice(0, 8).toUpperCase()}`, participantEmail: p.payer.email, amount: p.amount.toString(), method: p.method, senderNumber: p.senderNumber, transactionId: p.transactionId, createdAt: p.createdAt.toISOString() }));
+  const serializedResourcePurchases = resourcePurchases.map(p => ({ id: p.id, resourceTitle: p.content.title, paymentReference: `ACOB-${p.contentId.slice(0, 10).toUpperCase()}`, participantEmail: p.payer.email, amount: p.amount.toString(), method: p.method, senderNumber: p.senderNumber, transactionId: p.transactionId, createdAt: p.createdAt.toISOString() }));
 
   return (
     <div className="space-y-10">
