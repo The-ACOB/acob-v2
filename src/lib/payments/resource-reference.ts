@@ -19,5 +19,5 @@ export function getResourcePaymentReference(contentId: string): string {
     value = Math.floor(value / ALPHABET.length);
   }
 
-  return `ACOB-${code.slice(0, 3).join("")}-${code.slice(3).join("")}`;
+  return `${code.slice(0, 3).join("")}-${code.slice(3).join("")}`;
 }
