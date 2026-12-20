@@ -142,6 +142,10 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     { label: "Published", value: publishedOlympiads },
     { label: "Completed", value: completedOlympiads },
   ];
+  const participation: ExecutiveChartDatum[] = [
+    { label: "Registrations", value: totalRegistrations },
+    { label: "Attempts", value: totalAttempts },
+  ];
   const purchaseProductIds = purchaseProductCounts.map((item) => item.contentId);
   const purchaseProducts = purchaseProductIds.length
     ? await db.content.findMany({ where: { id: { in: purchaseProductIds } }, select: { id: true, title: true } })
