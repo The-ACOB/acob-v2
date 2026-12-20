@@ -127,3 +127,52 @@ export function ComparisonBars({
 }) {
   return <CompactBarChart data={data} height={Math.max(96, data.length * 54)} name={name} />;
 }
+
+
+export function ProductPurchaseChart({
+  data,
+  name,
+}: {
+  data: ExecutiveChartDatum[];
+  name: string;
+}) {
+  const max = Math.max(...data.map((item) => item.value), 1);
+  const midpoint = Math.ceil(max / 2);
+
+  return (
+    <div role="img" aria-label={name} className="min-w-0">
+      <div className="mb-3 flex items-center justify-between gap-3 text-[10px] font-medium uppercase tracking-[0.12em] text-muted">
+        <span>Product</span>
+        <span>Approved purchases</span>
+      </div>
+      <div className="space-y-5">
+        {data.map((item, index) => {
+          const percentage = Math.max((item.value / max) * 100, item.value > 0 ? 3 : 0);
+          return (
+            <div key={item.label} className="grid grid-cols-[minmax(0,1fr)_38px] items-center gap-x-4 gap-y-2 sm:grid-cols-[minmax(0,1fr)_48px]">
+              <div className="min-w-0">
+                <div className="mb-2 flex min-w-0 items-start gap-2.5">
+                  <span className="mt-px w-5 shrink-0 font-mono text-[10px] tabular-nums text-muted">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="line-clamp-2 min-w-0 text-xs font-medium leading-5 text-primary sm:text-[13px]" title={item.label}>{item.label}</span>
+                </div>
+                <div className="ml-[30px] h-2 overflow-hidden rounded-full bg-border/70">
+                  <div
+                    className="h-full rounded-full bg-accent transition-[width] duration-500"
+                    style={{ width: `${percentage}%`, minWidth: item.value > 0 ? "6px" : "0" }}
+                  />
+                </div>
+              </div>
+              <span className="text-right font-mono text-sm font-medium tabular-nums text-primary">{item.value.toLocaleString()}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="ml-[30px] mt-5 flex justify-between border-t border-border pt-2 font-mono text-[9px] tabular-nums text-muted">
+        <span>0</span>
+        <span>{midpoint.toLocaleString()}</span>
+        <span>{max.toLocaleString()}</span>
+      </div>
+      <div className="sr-only">{data.map((item) => `${item.label}: ${item.value} purchases`).join(". ")}</div>
+    </div>
+  );
+}
