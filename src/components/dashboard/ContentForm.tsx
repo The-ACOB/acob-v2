@@ -460,7 +460,6 @@ export function ContentForm({
                   {...register("price", { valueAsNumber: true })}
                 />
               </FormField>
-
             </>
           ) : null}
         </section>
