@@ -236,7 +236,6 @@ export async function updateContentAction(
       coverImageUrl: newCoverImageUrl,
       isPaid: kind === "resource" ? Boolean(v.isPaid) : false,
       price: kind === "resource" && v.isPaid ? String(v.price ?? "0") : null,
-      paymentQrCodeUrl: kind === "resource" && v.isPaid ? (v.paymentQrCodeUrl || null) : null,
     },
   });
 
