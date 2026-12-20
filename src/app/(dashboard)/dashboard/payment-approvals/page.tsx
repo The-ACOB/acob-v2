@@ -42,7 +42,7 @@ export default async function PaymentApprovalsPage() {
 
   const resourcePurchases = await db.resourcePurchase.findMany({
     where: { status: "pending" },
-    include: { content: true, payer: true },
+    include: { content: true, payer: { include: { profile: true } } },
     orderBy: { createdAt: "asc" },
   });
   const serializedResourcePurchases = resourcePurchases.map((p) => ({
@@ -50,6 +50,9 @@ export default async function PaymentApprovalsPage() {
     resourceTitle: p.content.title,
     paymentReference: getResourcePaymentReference(p.contentId),
     participantEmail: p.payer.email,
+    participantName: p.payer.profile?.fullName ?? null,
+    accountPhone: p.payer.profile?.phone ?? null,
+    accountId: p.payer.id,
     amount: p.amount.toString(),
     method: p.method,
     senderNumber: p.senderNumber,
