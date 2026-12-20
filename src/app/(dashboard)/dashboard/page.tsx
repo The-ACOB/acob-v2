@@ -6,7 +6,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 import { db } from "@/lib/db/client";
 import { primaryRoleLabel } from "@/lib/dashboard/nav-config";
 import { DashboardPageHeader } from "@/components/dashboard/PageHeader";
-import { ComparisonBars, RoleDistribution, type ExecutiveChartDatum } from "@/components/dashboard/ExecutiveCharts";
+import { ComparisonBars, type ExecutiveChartDatum } from "@/components/dashboard/ExecutiveCharts";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Activity, CheckSquare, Users, Trophy, ClipboardCheck, Medal, ScrollText, UserRound, RadioTower, ChartNoAxesCombined, Award } from "lucide-react";
 
@@ -28,6 +28,7 @@ const getCachedExecutiveStats = unstable_cache(
       totalCertificates,
       totalLetters,
       roleCounts,
+      purchaseProductCounts,
       recentActivity,
     ] = await Promise.all([
       db.approvalRequest.count({ where: { status: "pending" } }),
@@ -53,6 +54,13 @@ const getCachedExecutiveStats = unstable_cache(
         select: { key: true, _count: { select: { userRoles: true } } },
         orderBy: { rank: "desc" },
       }),
+      db.resourcePurchase.groupBy({
+        by: ["contentId"],
+        where: { status: "approved" },
+        _count: { _all: true },
+        orderBy: { _count: { contentId: "desc" } },
+        take: 8,
+      }),
       db.auditLog.findMany({
         orderBy: { createdAt: "desc" },
         take: 6,
@@ -74,6 +82,7 @@ const getCachedExecutiveStats = unstable_cache(
       totalCertificates,
       totalLetters,
       roleCounts,
+      purchaseProductCounts,
       recentActivity: recentActivity.map((log) => ({
         id: log.id,
         action: log.action,
@@ -100,6 +109,7 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     totalCertificates,
     totalLetters,
     roleCounts,
+    purchaseProductCounts,
     recentActivity,
   } = await getCachedExecutiveStats();
 
@@ -132,10 +142,15 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     { label: "Published", value: publishedOlympiads },
     { label: "Completed", value: completedOlympiads },
   ];
-  const participation: ExecutiveChartDatum[] = [
-    { label: "Registrations", value: totalRegistrations },
-    { label: "Attempts", value: totalAttempts },
-  ];
+  const purchaseProductIds = purchaseProductCounts.map((item) => item.contentId);
+  const purchaseProducts = purchaseProductIds.length
+    ? await db.content.findMany({ where: { id: { in: purchaseProductIds } }, select: { id: true, title: true } })
+    : [];
+  const productTitles = new Map(purchaseProducts.map((product) => [product.id, product.title]));
+  const purchaseProductData: ExecutiveChartDatum[] = purchaseProductCounts.map((item) => ({
+    label: productTitles.get(item.contentId) ?? "Deleted product",
+    value: item._count._all,
+  }));
 
   const actionLabels: Record<string, string> = {
     "auth:login": "Login",
@@ -181,26 +196,16 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="olympiad-overview-title">
-          <div className="mb-4 flex items-end justify-between border-b border-border pb-3">
-            <div>
-              <p className="field-kicker">01 / Programme</p>
-              <h2 id="olympiad-overview-title" className="mt-2 font-display text-xl text-primary">Olympiad overview</h2>
-            </div>
-            <div className="text-right">
-              <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Total</span>
-              <span className="font-mono text-2xl tabular-nums text-primary">{totalOlympiads}</span>
-            </div>
-          </div>
-          <ComparisonBars data={olympiadStatus} name="Olympiads by status" />
-        </section>
-
-        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="accounts-role-title">
+        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="purchase-products-title">
           <div className="mb-4 border-b border-border pb-3">
-            <p className="field-kicker">02 / Community</p>
-            <h2 id="accounts-role-title" className="mt-2 font-display text-xl text-primary">Accounts by role</h2>
+            <p className="field-kicker">01 / Commerce</p>
+            <h2 id="purchase-products-title" className="mt-2 font-display text-xl text-primary">Purchases by product</h2>
           </div>
-          <RoleDistribution roles={sortedRoles} totalUsers={totalUsers} showDonut={roleCompositionIsComplete} />
+          {purchaseProductData.length ? (
+            <ComparisonBars data={purchaseProductData} name="Approved purchases by product" />
+          ) : (
+            <EmptyState title="No completed purchases yet" description="Approved product purchases will appear here." />
+          )}
         </section>
 
         <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="participation-title">
