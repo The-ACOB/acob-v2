@@ -58,18 +58,15 @@ export function ContentForm({
       coverImageUrl: defaultValues?.coverImageUrl ?? "",
       isPaid: defaultValues?.isPaid ?? false,
       price: defaultValues?.price ?? "",
-      paymentQrCodeUrl: defaultValues?.paymentQrCodeUrl ?? "",
     },
   });
 
   const fileUrlValue = watch("fileUrl");
   const coverImageUrlValue = watch("coverImageUrl");
-  const paymentQrCodeUrlValue = watch("paymentQrCodeUrl");
   const isPaidValue = watch("isPaid");
 
   const [uploadingPdf, setUploadingPdf] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
-  const [uploadingQr, setUploadingQr] = useState(false);
 
   /**
    * Delete a file that was uploaded during this form session.
@@ -207,67 +204,6 @@ export function ContentForm({
     }
   }
 
-  // Handle Payment QR Upload
-  async function handleQrUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-
-    if (!file) return;
-
-    if (!file.type.startsWith("image/")) {
-      toast("error", "Invalid file", "Please select a QR image.");
-      return;
-    }
-
-    try {
-      setUploadingQr(true);
-
-      const name = `resource-payment-qr-${Date.now()}-${file.name.replace(
-        /[^a-zA-Z0-9._-]/g,
-        "-",
-      )}`;
-
-      const blob = await upload(name, file, {
-        access: "public",
-        handleUploadUrl: "/api/resources/upload",
-      });
-
-      uploadedThisSession.current.add(blob.url);
-
-      const previous = paymentQrCodeUrlValue;
-
-      setValue("paymentQrCodeUrl", blob.url, {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-
-      if (previous && uploadedThisSession.current.has(previous)) {
-        await cleanupSessionUpload(previous);
-      }
-
-      toast("success", "QR image uploaded");
-    } catch (error) {
-      toast(
-        "error",
-        "QR upload failed",
-        error instanceof Error ? error.message : "Could not upload QR image.",
-      );
-    } finally {
-      setUploadingQr(false);
-    }
-  }
-
-  async function handleRemoveQr() {
-    const url = paymentQrCodeUrlValue;
-
-    setValue("paymentQrCodeUrl", "", {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-
-    await cleanupSessionUpload(url);
-  }
-
   async function handleRemovePdf() {
     const url = fileUrlValue;
 
@@ -328,9 +264,6 @@ export function ContentForm({
   const submit = async (values: Values) => {
     setServerError(null);
 
-    if (kind === "resource" && !values.isPaid && values.paymentQrCodeUrl) {
-      await cleanupSessionUpload(values.paymentQrCodeUrl);
-    }
 
     const result = await onSubmit(values);
 
@@ -528,52 +461,6 @@ export function ContentForm({
                 />
               </FormField>
 
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-wider text-secondary font-medium">
-                  Payment QR Code
-                </label>
-
-                {paymentQrCodeUrlValue ? (
-                  <div className="flex items-center gap-4 rounded-lg border border-border p-3">
-                    <img
-                      src={paymentQrCodeUrlValue}
-                      alt="Payment QR preview"
-                      className="h-28 w-28 rounded bg-white object-contain p-2"
-                    />
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs text-success">QR code attached</p>
-
-                      <button
-                        type="button"
-                        onClick={handleRemoveQr}
-                        className="mt-2 text-xs text-error underline"
-                      >
-                        Remove QR
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-lg border-2 border-dashed border-border p-4 text-center">
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleQrUpload}
-                      disabled={uploadingQr || isSubmitting}
-                      className="block w-full text-xs text-secondary file:mr-3 file:rounded file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:text-primary"
-                    />
-
-                    <p className="mt-2 text-[10px] text-muted">
-                      Upload the QR code for this resource. Each resource keeps
-                      its own QR.
-                    </p>
-
-                    {uploadingQr ? (
-                      <p className="mt-2 text-xs text-accent">Uploading QR…</p>
-                    ) : null}
-                  </div>
-                )}
-              </div>
             </>
           ) : null}
         </section>
@@ -586,7 +473,7 @@ export function ContentForm({
           type="submit"
           variant="primary"
           disabled={
-            isSubmitting || uploadingPdf || uploadingCover || uploadingQr
+            isSubmitting || uploadingPdf || uploadingCover
           }
           className="text-xs"
         >
@@ -598,7 +485,7 @@ export function ContentForm({
           variant="ghost"
           onClick={handleCancel}
           disabled={
-            isSubmitting || uploadingPdf || uploadingCover || uploadingQr
+            isSubmitting || uploadingPdf || uploadingCover
           }
           className="text-xs"
         >
