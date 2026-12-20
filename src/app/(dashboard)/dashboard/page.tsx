@@ -20,8 +20,6 @@ const getCachedExecutiveStats = unstable_cache(
       totalParticipants,
       totalAmbassadors,
       totalOlympiads,
-      totalRegistrations,
-      totalAttempts,
       totalCertificates,
       totalLetters,
       purchaseProductCounts,
@@ -32,8 +30,6 @@ const getCachedExecutiveStats = unstable_cache(
       db.participant.count(),
       db.ambassador.count(),
       db.olympiad.count(),
-      db.olympiadRegistration.count(),
-      db.attempt.count(),
       db.certificate.count(),
       db.recommendationLetter.count(),
       db.resourcePurchase.groupBy({
@@ -56,8 +52,6 @@ const getCachedExecutiveStats = unstable_cache(
       totalParticipants,
       totalAmbassadors,
       totalOlympiads,
-      totalRegistrations,
-      totalAttempts,
       totalCertificates,
       totalLetters,
       purchaseProductCounts,
@@ -79,8 +73,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     totalParticipants,
     totalAmbassadors,
     totalOlympiads,
-    totalRegistrations,
-    totalAttempts,
     totalCertificates,
     totalLetters,
     purchaseProductCounts,
@@ -89,10 +81,6 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
 
   void actorId;
 
-  const participation: ExecutiveChartDatum[] = [
-    { label: "Registrations", value: totalRegistrations },
-    { label: "Attempts", value: totalAttempts },
-  ];
   const purchaseProductIds = purchaseProductCounts.map((item) => item.contentId);
   const purchaseProducts = purchaseProductIds.length
     ? await db.content.findMany({ where: { id: { in: purchaseProductIds } }, select: { id: true, title: true } })
@@ -102,90 +90,121 @@ async function ExecutiveOverview({ actorId }: { actorId: string }) {
     label: productTitles.get(item.contentId) ?? "Deleted product",
     value: item._count._all,
   }));
+  const totalProductPurchases = purchaseProductData.reduce((sum, item) => sum + item.value, 0);
 
   const actionLabels: Record<string, string> = {
-    "auth:login": "Login",
+    "auth:login": "Account signed in",
     "participant:profile_updated": "Participant profile updated",
     "contact:replied": "Contact message replied",
     "olympiad:registration_closed": "Registration closed",
     "role:permissions_changed": "Role permissions changed",
   };
   const activityLabel = (action: string) =>
-    actionLabels[action] ?? action.replaceAll(":", " ").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+    actionLabels[action] ?? action.replaceAll(":", " ").replaceAll("_", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
 
   const kpis = [
-    { label: "Pending approvals", value: pendingApprovals, icon: CheckSquare },
-    { label: "Total accounts", value: totalUsers, icon: Users },
-    { label: "Participants", value: totalParticipants, icon: UserRound },
-    { label: "Ambassadors", value: totalAmbassadors, icon: RadioTower },
-    { label: "Olympiads", value: totalOlympiads, icon: Trophy },
-    { label: "Certificates issued", value: totalCertificates, icon: Award },
-    { label: "Letters issued", value: totalLetters, icon: ScrollText },
+    { label: "Pending approvals", value: pendingApprovals, icon: CheckSquare, note: "Awaiting review", featured: true },
+    { label: "Total accounts", value: totalUsers, icon: Users, note: "Registered users" },
+    { label: "Participants", value: totalParticipants, icon: UserRound, note: "Participant profiles" },
+    { label: "Ambassadors", value: totalAmbassadors, icon: RadioTower, note: "Community ambassadors" },
+    { label: "Olympiads", value: totalOlympiads, icon: Trophy, note: "All programmes" },
+    { label: "Certificates", value: totalCertificates, icon: Award, note: "Issued to date" },
+    { label: "Letters", value: totalLetters, icon: ScrollText, note: "Issued to date" },
   ];
 
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-8">
       <section aria-label="Executive summary">
-        <div className="mb-3 flex items-center justify-between">
-          <p className="field-kicker">At a glance</p>
-          <span className="font-mono text-[10px] tabular-nums text-muted">7 KEY MEASURES</span>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="field-kicker">Executive overview</p>
+            <h2 className="mt-2 font-display text-2xl tracking-tight text-primary sm:text-3xl">The organisation, at a glance.</h2>
+            <p className="mt-1 text-sm text-secondary">A live snapshot of ACOB operations and community.</p>
+          </div>
+          <div className="flex items-center gap-2 border border-border bg-elevated px-3 py-2">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-30" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+            </span>
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-secondary">Refreshes every 45s</span>
+          </div>
         </div>
-        <div className="grid grid-cols-2 border-l border-t border-border sm:grid-cols-3 lg:grid-cols-5">
-          {kpis.map(({ label, value, icon: Icon }, index) => (
-            <div key={label} style={index === 0 ? { borderTopColor: "var(--color-signal)" } : undefined} className={`min-w-0 border-b border-r border-border bg-elevated px-3 py-3 sm:px-4 ${index === 0 ? "border-t-2" : ""}`}>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
+          {kpis.map(({ label, value, icon: Icon, note, featured }) => (
+            <article
+              key={label}
+              className={`group relative min-w-0 overflow-hidden border p-3 transition-colors duration-200 sm:p-4 ${featured ? "border-accent/50 bg-accent text-white" : "border-border bg-elevated hover:border-border-strong"}`}
+            >
+              {featured ? <span aria-hidden="true" className="absolute -right-5 -top-6 h-20 w-20 rounded-full border border-white/15" /> : null}
               <div className="flex items-center justify-between gap-2">
-                <p className="min-h-7 text-[10px] leading-4 text-secondary sm:text-[11px]">{label}</p>
-                <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.7} />
+                <span className={`text-[10px] leading-4 sm:text-[11px] ${featured ? "text-white/75" : "text-secondary"}`}>{label}</span>
+                <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${featured ? "text-white" : "text-accent"}`} strokeWidth={1.7} />
               </div>
-              <p className="mt-1 font-mono text-xl font-medium tabular-nums tracking-tight text-primary sm:text-2xl">{value}</p>
-            </div>
+              <p className={`mt-4 font-mono text-2xl font-medium tabular-nums tracking-tight sm:text-3xl ${featured ? "text-white" : "text-primary"}`}>{value.toLocaleString()}</p>
+              <p className={`mt-1 text-[9px] leading-4 ${featured ? "text-white/65" : "text-muted"}`}>{note}</p>
+            </article>
           ))}
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="purchase-products-title">
-          <div className="mb-4 border-b border-border pb-3">
-            <p className="field-kicker">01 / Commerce</p>
-            <h2 id="purchase-products-title" className="mt-2 font-display text-xl text-primary">Purchases by product</h2>
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <section className="min-w-0 border border-border bg-elevated xl:col-span-7" aria-labelledby="purchase-products-title">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+            <div>
+              <p className="field-kicker">Commerce / 01</p>
+              <h2 id="purchase-products-title" className="mt-2 font-display text-xl text-primary">Purchases by product</h2>
+              <p className="mt-1 text-xs text-secondary">Approved resource purchases, ranked by volume.</p>
+            </div>
+            <div className="border border-border bg-background px-3 py-2 text-right">
+              <p className="font-mono text-lg tabular-nums text-primary">{totalProductPurchases.toLocaleString()}</p>
+              <p className="text-[9px] uppercase tracking-wider text-muted">Total purchases</p>
+            </div>
           </div>
-          {purchaseProductData.length ? (
-            <ComparisonBars data={purchaseProductData} name="Approved purchases by product" />
-          ) : (
-            <EmptyState title="No completed purchases yet" description="Approved product purchases will appear here." />
-          )}
+          <div className="p-4 sm:p-5">
+            {purchaseProductData.length ? (
+              <ComparisonBars data={purchaseProductData} name="Approved purchases by product" />
+            ) : (
+              <EmptyState title="No completed purchases yet" description="Approved product purchases will appear here." />
+            )}
+          </div>
         </section>
 
-
-        <section className="min-w-0 border border-border bg-elevated p-4 sm:p-5" aria-labelledby="recent-activity-title">
-          <div className="mb-4 flex items-end justify-between border-b border-border pb-3">
+        <section className="min-w-0 border border-border bg-elevated xl:col-span-5" aria-labelledby="recent-activity-title">
+          <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-5">
             <div>
-              <p className="field-kicker">04 / Operations</p>
+              <p className="field-kicker">Operations / 02</p>
               <h2 id="recent-activity-title" className="mt-2 font-display text-xl text-primary">Recent activity</h2>
+              <p className="mt-1 text-xs text-secondary">Latest recorded actions across ACOB.</p>
             </div>
-            <Activity aria-hidden="true" className="mb-1 h-4 w-4 text-accent" strokeWidth={1.7} />
+            <div className="grid h-9 w-9 place-items-center border border-border bg-background">
+              <Activity aria-hidden="true" className="h-4 w-4 text-accent" strokeWidth={1.7} />
+            </div>
           </div>
-          {recentActivity.length === 0 ? (
-            <EmptyState title="No activity recorded yet" description="Security-sensitive actions will appear here as they happen." />
-          ) : (
-            <ol className="ml-1">
-              {recentActivity.map((log: { id: string; action: string; createdAt: string }, index) => (
-                <li key={log.id} className="relative flex gap-3 pb-4 last:pb-0">
-                  {index < recentActivity.length - 1 ? <span aria-hidden="true" className="absolute left-[5px] top-3 h-[calc(100%-4px)] w-px bg-border" /> : null}
-                  <span aria-hidden="true" style={index === 0 ? { borderColor: "var(--color-signal)" } : undefined} className={`relative mt-1 h-3 w-3 shrink-0 border bg-elevated ${index === 0 ? "" : "border-border-strong"}`}>
-                    {index === 0 ? <span className="absolute inset-[3px]" style={{ backgroundColor: "var(--color-signal)" }} /> : null}
-                  </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-                    <span className="text-sm leading-5 text-primary">{activityLabel(log.action)}</span>
-                    <time className="shrink-0 font-mono text-[10px] tabular-nums text-muted" dateTime={log.createdAt}>{new Date(log.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</time>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
+          <div className="px-4 py-2 sm:px-5">
+            {recentActivity.length === 0 ? (
+              <div className="py-6">
+                <EmptyState title="No activity recorded yet" description="Security-sensitive actions will appear here as they happen." />
+              </div>
+            ) : (
+              <ol>
+                {recentActivity.map((log: { id: string; action: string; createdAt: string }, index) => (
+                  <li key={log.id} className="flex gap-3 border-b border-border/70 py-3.5 last:border-0">
+                    <span className={`mt-1.5 h-2 w-2 shrink-0 ${index === 0 ? "bg-accent" : "bg-border-strong"}`} aria-hidden="true" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm leading-5 text-primary">{activityLabel(log.action)}</p>
+                      <time className="mt-1 block font-mono text-[9px] tabular-nums text-muted" dateTime={log.createdAt}>
+                        {new Date(log.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                      </time>
+                    </div>
+                    {index === 0 ? <span className="shrink-0 pt-0.5 font-mono text-[8px] uppercase tracking-wider text-accent">Latest</span> : null}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
         </section>
       </div>
-
     </div>
   );
 }
